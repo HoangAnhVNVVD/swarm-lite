@@ -122,6 +122,19 @@ From internal testing (`n=1` single-pass run, Python-focused 100-problem suite u
 
 - **Unit tests:** `5/5 PASS` (mocked LLM covering Fast-Path escalation, BOM/CRLF/cp1252/scope lock, truncated `finish_reason`, Windows `.cmd` via `COMSPEC`, in-proc compile).
 - **100-problem single-pass benchmark:** **`90/100 (90.0%)`**, `0` HTTP `429` errors (`rolled_back: 8`, `finish=length: 2`).
+
+| Category | Score | All 10 Tasks (`❌` = failed) |
+|---|---:|---|
+| **C01 Algorithms** | `10/10` | `dijkstra`, `merge_intervals`, `topological_sort`, `LRUCache`, `UnionFind`, `Trie`, `lis`, `edit_distance`, `coin_change`, `MedianFinder` |
+| **C02 Data Structures** | `9/10` | `CircularBuffer`, `BiMap`, `VersionedKV`, `SparseVector`, `MinMaxStack`, ❌ `EventEmitter` (`#16 rolled_back`), `OrderedMultiDict`, `IntervalMap`, `PriorityQueue`, `RollingWindowStats` |
+| **C03 Parsing & Text** | `8/10` | `evaluate`, ❌ `Version` (`#22 rolled_back`), ❌ `parse_csv` (`#24 finish=length`), `parse_ini`, `glob_match`, `parse_query`, `parse_markdown_table`, `parse_duration`, `render`, `parse_hunk_header` |
+| **C04 Vietnamese UTF-8** | `9/10` | `bo_dau`, `slugify`, `chuan_hoa_nfc_lf`, `sap_xep_ten_vn`, `doc_so_vn`, `che_thong_tin_vn`, `word_wrap_utf8`, `kiem_tra_jsonl_utf8`, `dem_tu_vn`, ❌ `cat_ngan_an_toan` (`#45 rolled_back`) |
+| **C05 Bug Hunting** | `9/10` | `binary_search`, `append_item`, `deep_merge`, `remove_negatives`, `approx_equal`, `factorial`, `sort_numeric_strings`, `is_palindrome`, ❌ `rotate_list` (`#49 rolled_back`), `clamp` |
+| **C06 Security Hardening** | `8/10` | ❌ `safe_join` (`#53 finish=length`), `redact_secrets`, `html_escape`, `validate_argv`, `verify_hmac_sha256`, `is_safe_url`, `check_password_policy`, `safe_rel_members`, `build_select_where`, ❌ `sanitize_filename` (`#60 rolled_back`) |
+| **C07 Stdlib & Systems** | `9/10` | `TokenBucket`, `CircuitBreaker`, `TTLCache`, `deep_merge`, `HashLedger`, `plan_waves`, `StateMachine`, `backoff_delays`, ❌ `fingerprint_error` (`#69 rolled_back`), `parse_flags` |
+| **C08 Math & Finance** | `10/10` | `invoice_total`, `compound_interest`, `amortization_schedule`, `progressive_tax`, `stats_summary`, `percentile`, `matrix_mul`, `base62_encode`, `roman_to_int`, `simplify_fraction` |
+| **C09 Multi-File Contracts** | `9/10` | ❌ `User` (`#78 rolled_back`), `Money`, `Task`, `Token`, `Metric`, `Entry`, `Product`, `Rule`, `LogEvent`, `Booking` |
+| **C10 Adversarial & Edge** | `9/10` | `flatten_json`, `unflatten_json`, `diff_dicts`, `chunk_items`, `dedupe_preserve_order`, `group_by_multi`, `top_k_frequent`, ❌ `find_cycles_directed` (`#98 rolled_back`), `validate_schema`, `idempotent_merge_ranges` |
 - **Known limits (PRs welcome!):**
   - `SEARCH/REPLACE` requires exact line matching — minor whitespace drift causes a safe `rolled_back` rather than a partial edit.
   - Cross-process RPM lock uses `msvcrt` on Windows; POSIX currently falls back to in-process rate limiting.

@@ -7,17 +7,17 @@ Self-contained Python benchmark suite (**10 categories × 10 problems = 100 task
 
 ## Category Breakdown (`90/100`)
 
-| Category | Score | Focus | Failed IDs |
-|---|---:|---|---|
-| `C01_algorithms` | `10/10` | Algorithms (`dijkstra`, `merge_intervals`, …) | — |
-| `C02_data_structures` | `9/10` | Data structures (`CircularBuffer`, `BiMap`, …) | `C02_data_structures_06` (`rolled_back`) |
-| `C03_parsing_text` | `8/10` | Parsing & text (`evaluate`, `Version`, …) | `C03_parsing_text_02` (`rolled_back`), `C03_parsing_text_03` (`finish=length`) |
-| `C04_vietnamese_utf8` | `9/10` | Vietnamese Unicode (`bo_dau`, `slugify`, …) | `C04_vietnamese_utf8_10` (`rolled_back`) |
-| `C05_bug_hunting` | `9/10` | Targeted bug fixes (`binary_search`, mutable defaults, …) | `C05_bug_hunting_09` (`rolled_back`) |
-| `C06_security_hardening` | `8/10` | Security (`safe_join`, `redact_secrets`, …) | `C06_security_hardening_01` (`finish=length`), `C06_security_hardening_10` (`rolled_back`) |
-| `C07_stdlib_systems` | `9/10` | Stdlib systems (`TokenBucket`, `CircuitBreaker`, …) | `C07_stdlib_systems_09` (`rolled_back`) |
-| `C08_math_finance` | `10/10` | Math & finance (`invoice_total`, `compound_interest`, …) | — |
-| `C09_multi_file_contracts` | `9/10` | Multi-file contracts (`core.py` → `service.py`, …) | `C09_multi_file_contracts_01` (`rolled_back`) |
-| `C10_adversarial_edge` | `9/10` | Adversarial edge cases (`flatten_json`, `unflatten_json`, …) | `C10_adversarial_edge_08` (`rolled_back`) |
+| Category | Score | All 10 Tasks (`❌` = failed) |
+|---|---:|---|
+| `C01_algorithms` | `10/10` | `dijkstra`, `merge_intervals`, `topological_sort`, `LRUCache`, `UnionFind`, `Trie`, `lis`, `edit_distance`, `coin_change`, `MedianFinder` |
+| `C02_data_structures` | `9/10` | `CircularBuffer`, `BiMap`, `VersionedKV`, `SparseVector`, `MinMaxStack`, ❌ `EventEmitter` (`#16 rolled_back`), `OrderedMultiDict`, `IntervalMap`, `PriorityQueue`, `RollingWindowStats` |
+| `C03_parsing_text` | `8/10` | `evaluate`, ❌ `Version` (`#22 rolled_back`), ❌ `parse_csv` (`#24 finish=length`), `parse_ini`, `glob_match`, `parse_query`, `parse_markdown_table`, `parse_duration`, `render`, `parse_hunk_header` |
+| `C04_vietnamese_utf8` | `9/10` | `bo_dau`, `slugify`, `chuan_hoa_nfc_lf`, `sap_xep_ten_vn`, `doc_so_vn`, `che_thong_tin_vn`, `word_wrap_utf8`, `kiem_tra_jsonl_utf8`, `dem_tu_vn`, ❌ `cat_ngan_an_toan` (`#45 rolled_back`) |
+| `C05_bug_hunting` | `9/10` | `binary_search`, `append_item`, `deep_merge`, `remove_negatives`, `approx_equal`, `factorial`, `sort_numeric_strings`, `is_palindrome`, ❌ `rotate_list` (`#49 rolled_back`), `clamp` |
+| `C06_security_hardening` | `8/10` | ❌ `safe_join` (`#53 finish=length`), `redact_secrets`, `html_escape`, `validate_argv`, `verify_hmac_sha256`, `is_safe_url`, `check_password_policy`, `safe_rel_members`, `build_select_where`, ❌ `sanitize_filename` (`#60 rolled_back`) |
+| `C07_stdlib_systems` | `9/10` | `TokenBucket`, `CircuitBreaker`, `TTLCache`, `deep_merge`, `HashLedger`, `plan_waves`, `StateMachine`, `backoff_delays`, ❌ `fingerprint_error` (`#69 rolled_back`), `parse_flags` |
+| `C08_math_finance` | `10/10` | `invoice_total`, `compound_interest`, `amortization_schedule`, `progressive_tax`, `stats_summary`, `percentile`, `matrix_mul`, `base62_encode`, `roman_to_int`, `simplify_fraction` |
+| `C09_multi_file_contracts` | `9/10` | ❌ `User` (`#78 rolled_back`), `Money`, `Task`, `Token`, `Metric`, `Entry`, `Product`, `Rule`, `LogEvent`, `Booking` |
+| `C10_adversarial_edge` | `9/10` | `flatten_json`, `unflatten_json`, `diff_dicts`, `chunk_items`, `dedupe_preserve_order`, `group_by_multi`, `top_k_frequent`, ❌ `find_cycles_directed` (`#98 rolled_back`), `validate_schema`, `idempotent_merge_ranges` |
 
 > **Honest scope note:** This is an internal synthetic Python suite (mostly 1–2 files per task) — it is **not** SWE-bench and does not yet cover Rust/TypeScript/JavaScript repositories. Dummy strings like `sk-abcdef123456` and `Bearer abcdefgh12345` in `C06_security_hardening.json` are intentional test fixtures for `redact_secrets()`.
