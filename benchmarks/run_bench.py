@@ -34,7 +34,7 @@ def load_problems(prob_dir: Path, category: str | None = None, limit: int | None
 
 
 def materialize_problem(repo: Path, item: dict[str, Any]) -> None:
-    files = item.get("files") or item.get("setup_files") or {}
+    files = item.get("starter_files") or item.get("files") or item.get("setup_files") or {}
     if isinstance(files, dict):
         for rel, content in files.items():
             dst = repo / rel

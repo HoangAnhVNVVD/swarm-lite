@@ -24,3 +24,51 @@ Self-contained Python benchmark suite (**10 categories × 10 problems = 100 task
 | `C10_adversarial_edge` | `9/10` | `flatten_json`, `unflatten_json`, `diff_dicts`, `chunk_items`, `dedupe_preserve_order`, `group_by_multi`, `top_k_frequent`, ❌ `find_cycles_directed` (`#98 rolled_back`), `validate_schema`, `idempotent_merge_ranges` |
 
 > **Honest scope note:** This is an internal synthetic Python suite (mostly 1–2 files per task) — it is **not** SWE-bench and does not yet cover Rust/TypeScript/JavaScript repositories. Dummy strings like `sk-abcdef123456` and `Bearer abcdefgh12345` in `C06_security_hardening.json` are intentional test fixtures for `redact_secrets()`.
+
+---
+
+## Live Bug-Fix Run (Git Repo, Raw Output & Diff)
+
+Executed with `python -m swarm_lite run --strict` on a fresh Git repository (`mini_shop/calc.py` + `test_calc.py`) using the custom gateway model aliases above:
+
+- **Before (`python -m unittest test_calc.py -q`):** `FAILED (failures=1)` — `AssertionError: 155.0 != 148.5`
+- **CLI stdout (`13,544 ms`, exit `0`):**
+```json
+{"run_id": "e8bc78ee", "status": "PASS", "total_tokens": 394}
+```
+- **Exact `git diff calc.py`:**
+```diff
+diff --git a/calc.py b/calc.py
+index d412911..35082ba 100644
+--- a/calc.py
++++ b/calc.py
+@@ -5,6 +5,6 @@ def invoice_total(prices: list[float], discount_pct: float = 0.0, tax_pct: float
+     if tax_pct < 0:
+         raise ValueError("tax_pct negative")
+     subtotal = sum(prices)
+-    # BUG: tax applied before discount and subtracts flat discount instead of percentage
+-    total = subtotal * (1 + tax_pct / 100.0) - discount_pct
++    discounted = subtotal * (1 - discount_pct / 100.0)
++    total = discounted * (1 + tax_pct / 100.0)
+     return round(total, 2)
+```
+- **Journal summary (`.swarm/journal.jsonl`):** `fast_path: true`, `worker: "fast"`, `prompt_tokens: 303`, `completion_tokens: 91`, `reasoning_tokens: 0`, `finish_reason: "stop"`, verify `Ran 3 tests in 0.000s OK`.
+- **Cost:** Gateway API does not return USD billing in response headers; exact dollar cost is `N/A` (total usage was `394` tokens).
+
+---
+
+## 5-Problem Baseline Ablation (`direct_fast_1shot` vs. `swarm-lite` full)
+
+Same 5 tasks from `benchmarks/problems/`, isolated temp directories, `n=1`. `direct_fast_1shot` calls the `fast` model once returning a full file (no routing, no `SEARCH/REPLACE`, no rollback, no retry).
+
+| Problem | `direct_fast_1shot` | `swarm-lite` full | Notes |
+|---|---|---|---|
+| `C01_algorithms_02` (new file) | `PASS` · `29.8s` · `423 tok` | `PASS` · `22.1s` · `1,474 tok` | Faster, `3.5×` tokens |
+| `C02_data_structures_06` (new file) | `PASS` · `14.5s` · `709 tok` | `PASS` · `116.8s` · `12,708 tok` | Escalated (slow, `17.9×` tokens) |
+| `C03_parsing_text_01` (new file) | `PASS` · `10.0s` · `1,225 tok` | `PASS` · `164.7s` · `23,751 tok` | Escalated (slow, `19.4×` tokens) |
+| `C05_bug_hunting_01` (existing `sol.py`) | `PASS` · `14.8s` · `385 tok` | `PASS` · `11.2s` · `427 tok` | **Fast-Path win**: faster, `+11%` tokens |
+| `C06_security_hardening_02` (new file) | `PASS` · `7.7s` · `550 tok` | `PASS` · `56.9s` · `4,094 tok` | Escalated (`7.4×` tokens) |
+| **Total (5 tasks)** | **`5/5` · `76.8s` · `3,292 tok`** | **`5/5` · `371.7s` · `42,454 tok`** | **`4.8×` slower, `12.9×` tokens** |
+
+> **Honest takeaway:** On targeted bug fixes in **existing files** (`calc.py`, `C05_bug_hunting_01`), `swarm-lite`'s Fast-Path is fast and nearly zero-overhead (`394–427` tokens). On **greenfield single-file tasks** where the file doesn't exist yet, Fast-Path does not trigger, so planner + judge escalation burned **`12.9×` more tokens** and **`4.8×` more wall-clock time** for the same `5/5` score. Cost in USD is `N/A` (custom gateway does not report dollar amounts).
+
