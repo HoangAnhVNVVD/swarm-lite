@@ -92,7 +92,7 @@ python -m swarm_lite resume --repo "C:\path\to\repo" --strict
 ## Kết quả thực nghiệm & giới hạn (nói thẳng)
 
 <p align="center">
-  <img src="bench100.svg" alt="swarm-lite 100-problem benchmark aggregate summary" width="820" />
+  <img src="bench100_replay.gif" alt="swarm-lite 100-problem benchmark replay (1 to 100)" width="860" />
 </p>
 
 - **Unit test:** `5/5 PASS` (mock LLM: Fast-Path escalate, BOM/CRLF/cp1252/scope lock, cắt `finish_reason`, `.cmd` qua `COMSPEC`, `compile()` không tạo `__pycache__`).
