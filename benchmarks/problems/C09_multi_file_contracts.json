@@ -1,0 +1,132 @@
+[
+  {
+    "id": "C09_multi_file_contracts_01",
+    "category": "C09_multi_file_contracts",
+    "title": "User model + UserService filter active",
+    "prompt": "Trong `core.py` đã có dataclass `User(id: int, name: str, active: bool)`. Hãy tạo `service.py` định nghĩa class `UserService` với constructor `UserService(users: list[User])` (lưu bản sao danh sách). Cài đặt các method: `active_users() -> list[User]` trả về danh sách user có `active is True` theo đúng thứ tự ban đầu; `find_by_id(user_id: int) -> User | None` trả về user đầu tiên có `id == user_id`, nếu không có trả `None`; `deactivate(user_id: int) -> bool` đặt `active = False` cho user có id tương ứng và trả `True`, nếu không tìm thấy trả `False` (không raise). Nếu `users` chứa phần tử không phải `User` thì constructor raise `TypeError`. Không dùng thư viện ngoài stdlib.",
+    "starter_files": {
+      "core.py": "from dataclasses import dataclass\n\n\n@dataclass\nclass User:\n    id: int\n    name: str\n    active: bool = True\n"
+    },
+    "target_files": [
+      "service.py"
+    ],
+    "test_code": "import unittest\nfrom core import User\nfrom service import UserService\n\n\nclass TestUserService(unittest.TestCase):\n    def test_active_users_filters_and_preserves_order(self):\n        users = [User(1, 'a', True), User(2, 'b', False), User(3, 'c', True)]\n        svc = UserService(users)\n        self.assertEqual([u.id for u in svc.active_users()], [1, 3])\n\n    def test_find_by_id(self):\n        svc = UserService([User(1, 'a'), User(2, 'b')])\n        self.assertEqual(svc.find_by_id(2).name, 'b')\n        self.assertIsNone(svc.find_by_id(99))\n\n    def test_deactivate(self):\n        svc = UserService([User(1, 'a', True)])\n        self.assertTrue(svc.deactivate(1))\n        self.assertFalse(svc.deactivate(1))\n        self.assertEqual(svc.active_users(), [])\n\n    def test_constructor_copies_list_and_validates(self):\n        users = [User(1, 'a')]\n        svc = UserService(users)\n        users.append(User(2, 'b'))\n        self.assertEqual(len(svc.active_users()), 1)\n        with self.assertRaises(TypeError):\n            UserService([object()])\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C09_multi_file_contracts_02",
+    "category": "C09_multi_file_contracts",
+    "title": "Money add/scale + CartService subtotal/discount",
+    "prompt": "Trong `core.py` đã có class `Money(amount: int, currency: str = 'USD')` với `__add__`, `__mul__` (nhân với int) và `__eq__`. Hãy tạo `service.py` định nghĩa class `CartService` với constructor `CartService(items: list[tuple[Money, int]])` trong đó mỗi phần tử là `(unit_price, quantity)`. Cài đặt: `subtotal() -> Money` tính tổng `unit_price * quantity` (dùng `Money.__mul__` và `__add__`), nếu danh sách rỗng trả `Money(0, 'USD')`; `discount(percent: int) -> Money` trả số tiền giảm = `subtotal() * percent // 100` (làm tròn xuống, cùng currency), raise `ValueError` nếu `percent < 0` hoặc `percent > 100`; `total(percent: int) -> Money` trả `subtotal() - discount(percent)`. Nếu quantity âm hoặc không phải int thì constructor raise `ValueError`. Không dùng thư viện ngoài stdlib.",
+    "starter_files": {
+      "core.py": "class Money:\n    def __init__(self, amount: int, currency: str = 'USD'):\n        if not isinstance(amount, int):\n            raise TypeError('amount must be int')\n        self.amount = amount\n        self.currency = currency\n\n    def __add__(self, other):\n        if not isinstance(other, Money) or other.currency != self.currency:\n            raise ValueError('currency mismatch')\n        return Money(self.amount + other.amount, self.currency)\n\n    def __sub__(self, other):\n        if not isinstance(other, Money) or other.currency != self.currency:\n            raise ValueError('currency mismatch')\n        return Money(self.amount - other.amount, self.currency)\n\n    def __mul__(self, factor: int):\n        if not isinstance(factor, int):\n            raise TypeError('factor must be int')\n        return Money(self.amount * factor, self.currency)\n\n    def __eq__(self, other):\n        return isinstance(other, Money) and self.amount == other.amount and self.currency == other.currency\n\n    def __repr__(self):\n        return f'Money({self.amount}, {self.currency!r})'\n"
+    },
+    "target_files": [
+      "service.py"
+    ],
+    "test_code": "import unittest\nfrom core import Money\nfrom service import CartService\n\n\nclass TestCartService(unittest.TestCase):\n    def test_subtotal(self):\n        svc = CartService([(Money(100), 2), (Money(50), 3)])\n        self.assertEqual(svc.subtotal(), Money(350))\n\n    def test_empty_cart(self):\n        svc = CartService([])\n        self.assertEqual(svc.subtotal(), Money(0, 'USD'))\n        self.assertEqual(svc.discount(10), Money(0, 'USD'))\n\n    def test_discount_and_total(self):\n        svc = CartService([(Money(999), 1)])\n        self.assertEqual(svc.discount(10), Money(99))\n        self.assertEqual(svc.total(10), Money(900))\n\n    def test_invalid_percent_and_quantity(self):\n        svc = CartService([(Money(10), 1)])\n        with self.assertRaises(ValueError):\n            svc.discount(-1)\n        with self.assertRaises(ValueError):\n            svc.discount(101)\n        with self.assertRaises(ValueError):\n            CartService([(Money(10), -1)])\n        with self.assertRaises(ValueError):\n            CartService([(Money(10), 1.5)])\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C09_multi_file_contracts_03",
+    "category": "C09_multi_file_contracts",
+    "title": "Task dataclass + SchedulerService group ready",
+    "prompt": "Trong `core.py` đã có dataclass `Task(id: str, deps: tuple[str, ...] = (), done: bool = False)`. Hãy tạo `service.py` định nghĩa class `SchedulerService` với constructor `SchedulerService(tasks: list[Task])`. Cài đặt: `ready() -> list[str]` trả về danh sách `id` của các task chưa `done` và có mọi dependency đều đã `done` (dependency không tồn tại trong danh sách được coi là chưa hoàn thành), sắp xếp theo `id` tăng dần; `complete(task_id: str) -> bool` đánh dấu task `done = True` và trả `True`, nếu không tìm thấy trả `False`; `has_cycle() -> bool` trả `True` nếu đồ thị phụ thuộc có chu trình (kể cả self-dependency), ngược lại `False`. Nếu `tasks` có `id` trùng nhau thì constructor raise `ValueError`. Không dùng thư viện ngoài stdlib.",
+    "starter_files": {
+      "core.py": "from dataclasses import dataclass\n\n\n@dataclass\nclass Task:\n    id: str\n    deps: tuple = ()\n    done: bool = False\n"
+    },
+    "target_files": [
+      "service.py"
+    ],
+    "test_code": "import unittest\nfrom core import Task\nfrom service import SchedulerService\n\n\nclass TestSchedulerService(unittest.TestCase):\n    def test_ready_initial(self):\n        svc = SchedulerService([Task('b', ('a',)), Task('a'), Task('c', ('b',))])\n        self.assertEqual(svc.ready(), ['a'])\n\n    def test_complete_unlocks_dependents(self):\n        svc = SchedulerService([Task('b', ('a',)), Task('a')])\n        self.assertTrue(svc.complete('a'))\n        self.assertEqual(svc.ready(), ['b'])\n        self.assertFalse(svc.complete('zzz'))\n\n    def test_missing_dependency_blocks(self):\n        svc = SchedulerService([Task('a', ('ghost',))])\n        self.assertEqual(svc.ready(), [])\n\n    def test_cycle_and_duplicate_ids(self):\n        svc = SchedulerService([Task('a', ('b',)), Task('b', ('a',))])\n        self.assertTrue(svc.has_cycle())\n        self.assertFalse(SchedulerService([Task('a')]).has_cycle())\n        with self.assertRaises(ValueError):\n            SchedulerService([Task('a'), Task('a')])\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C09_multi_file_contracts_04",
+    "category": "C09_multi_file_contracts",
+    "title": "Token dataclass + AuthService check expired (fake now)",
+    "prompt": "Trong `core.py` đã có dataclass `Token(value: str, expires_at: int, revoked: bool = False)` (thời gian là epoch giây int). Hãy tạo `service.py` định nghĩa class `AuthService` với constructor `AuthService(tokens: list[Token], now: int)` (lưu `now` là thời điểm hiện tại giả lập). Cài đặt: `is_expired(token: Token) -> bool` trả `True` nếu `token.expires_at <= now`; `is_valid(token: Token) -> bool` trả `True` khi token không revoked và không expired; `authenticate(value: str) -> Token | None` tìm token theo `value`, trả token nếu `is_valid`, ngược lại trả `None`; `purge_expired() -> int` xóa khỏi danh sách nội bộ mọi token expired và trả số lượng đã xóa. Nếu `now` không phải int thì constructor raise `TypeError`. Không dùng thư viện ngoài stdlib.",
+    "starter_files": {
+      "core.py": "from dataclasses import dataclass\n\n\n@dataclass\nclass Token:\n    value: str\n    expires_at: int\n    revoked: bool = False\n"
+    },
+    "target_files": [
+      "service.py"
+    ],
+    "test_code": "import unittest\nfrom core import Token\nfrom service import AuthService\n\n\nclass TestAuthService(unittest.TestCase):\n    def test_expired_boundary(self):\n        svc = AuthService([], now=100)\n        self.assertTrue(svc.is_expired(Token('t', 100)))\n        self.assertFalse(svc.is_expired(Token('t', 101)))\n\n    def test_valid_and_revoked(self):\n        svc = AuthService([], now=100)\n        self.assertTrue(svc.is_valid(Token('t', 200)))\n        self.assertFalse(svc.is_valid(Token('t', 200, revoked=True)))\n        self.assertFalse(svc.is_valid(Token('t', 50)))\n\n    def test_authenticate(self):\n        tokens = [Token('good', 200), Token('old', 50), Token('rev', 200, True)]\n        svc = AuthService(tokens, now=100)\n        self.assertEqual(svc.authenticate('good').value, 'good')\n        self.assertIsNone(svc.authenticate('old'))\n        self.assertIsNone(svc.authenticate('rev'))\n        self.assertIsNone(svc.authenticate('missing'))\n\n    def test_purge_and_type_error(self):\n        svc = AuthService([Token('a', 50), Token('b', 200), Token('c', 100)], now=100)\n        self.assertEqual(svc.purge_expired(), 2)\n        self.assertEqual(svc.purge_expired(), 0)\n        with self.assertRaises(TypeError):\n            AuthService([], now='100')\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C09_multi_file_contracts_05",
+    "category": "C09_multi_file_contracts",
+    "title": "Metric dataclass + AlertService trigger thresholds",
+    "prompt": "Trong `core.py` đã có dataclass `Metric(name: str, value: float, threshold: float, higher_is_worse: bool = True)`. Hãy tạo `service.py` định nghĩa class `AlertService` với constructor `AlertService(metrics: list[Metric])`. Cài đặt: `is_breaching(metric: Metric) -> bool` trả `True` nếu `higher_is_worse` và `value >= threshold`, hoặc nếu không `higher_is_worse` và `value <= threshold`; `triggered() -> list[str]` trả danh sách `name` của các metric đang breaching, sắp xếp theo `name` tăng dần; `add(metric: Metric) -> None` thêm metric vào danh sách nội bộ; `remove(name: str) -> bool` xóa tất cả metric có `name` tương ứng và trả `True` nếu có xóa, ngược lại `False`. Nếu `metrics` chứa phần tử không phải `Metric` thì constructor raise `TypeError`. Không dùng thư viện ngoài stdlib.",
+    "starter_files": {
+      "core.py": "from dataclasses import dataclass\n\n\n@dataclass\nclass Metric:\n    name: str\n    value: float\n    threshold: float\n    higher_is_worse: bool = True\n"
+    },
+    "target_files": [
+      "service.py"
+    ],
+    "test_code": "import unittest\nfrom core import Metric\nfrom service import AlertService\n\n\nclass TestAlertService(unittest.TestCase):\n    def test_breaching_directions(self):\n        svc = AlertService([])\n        self.assertTrue(svc.is_breaching(Metric('cpu', 90, 80)))\n        self.assertFalse(svc.is_breaching(Metric('cpu', 79, 80)))\n        self.assertTrue(svc.is_breaching(Metric('free', 5, 10, higher_is_worse=False)))\n        self.assertFalse(svc.is_breaching(Metric('free', 11, 10, higher_is_worse=False)))\n\n    def test_triggered_sorted(self):\n        svc = AlertService([Metric('z', 10, 5), Metric('a', 10, 5), Metric('m', 1, 5)])\n        self.assertEqual(svc.triggered(), ['a', 'z'])\n\n    def test_add_and_remove(self):\n        svc = AlertService([])\n        svc.add(Metric('x', 10, 5))\n        self.assertEqual(svc.triggered(), ['x'])\n        self.assertTrue(svc.remove('x'))\n        self.assertFalse(svc.remove('x'))\n        self.assertEqual(svc.triggered(), [])\n\n    def test_constructor_type_error(self):\n        with self.assertRaises(TypeError):\n            AlertService([123])\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C09_multi_file_contracts_06",
+    "category": "C09_multi_file_contracts",
+    "title": "Entry dataclass + LedgerService balance by account",
+    "prompt": "Trong `core.py` đã có dataclass `Entry(account: str, amount: int, kind: str)` với `kind` là `'credit'` hoặc `'debit'`. Hãy tạo `service.py` định nghĩa class `LedgerService` với constructor `LedgerService(entries: list[Entry])`. Cài đặt: `balance(account: str) -> int` trả tổng `credit` trừ tổng `debit` của account đó (0 nếu không có entry); `balances() -> dict[str, int]` trả dict account -> balance cho mọi account xuất hiện; `apply(entry: Entry) -> int` thêm entry và trả balance mới của account đó; `transfer(src: str, dst: str, amount: int) -> None` thêm một debit cho `src` và một credit cho `dst` với cùng `amount`, raise `ValueError` nếu `amount <= 0` hoặc `src == dst`. Nếu entry có `kind` không hợp lệ thì constructor raise `ValueError`. Không dùng thư viện ngoài stdlib.",
+    "starter_files": {
+      "core.py": "from dataclasses import dataclass\n\n\n@dataclass\nclass Entry:\n    account: str\n    amount: int\n    kind: str\n"
+    },
+    "target_files": [
+      "service.py"
+    ],
+    "test_code": "import unittest\nfrom core import Entry\nfrom service import LedgerService\n\n\nclass TestLedgerService(unittest.TestCase):\n    def test_balance(self):\n        svc = LedgerService([Entry('a', 100, 'credit'), Entry('a', 30, 'debit'), Entry('b', 5, 'credit')])\n        self.assertEqual(svc.balance('a'), 70)\n        self.assertEqual(svc.balance('b'), 5)\n        self.assertEqual(svc.balance('zzz'), 0)\n\n    def test_balances_dict(self):\n        svc = LedgerService([Entry('a', 10, 'credit'), Entry('b', 4, 'debit')])\n        self.assertEqual(svc.balances(), {'a': 10, 'b': -4})\n\n    def test_apply_and_transfer(self):\n        svc = LedgerService([])\n        self.assertEqual(svc.apply(Entry('a', 50, 'credit')), 50)\n        svc.transfer('a', 'b', 20)\n        self.assertEqual(svc.balance('a'), 30)\n        self.assertEqual(svc.balance('b'), 20)\n\n    def test_errors(self):\n        svc = LedgerService([])\n        with self.assertRaises(ValueError):\n            svc.transfer('a', 'a', 10)\n        with self.assertRaises(ValueError):\n            svc.transfer('a', 'b', 0)\n        with self.assertRaises(ValueError):\n            LedgerService([Entry('a', 1, 'weird')])\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C09_multi_file_contracts_07",
+    "category": "C09_multi_file_contracts",
+    "title": "Product dataclass + InventoryService reserve/release",
+    "prompt": "Trong `core.py` đã có dataclass `Product(sku: str, stock: int, reserved: int = 0)`. Hãy tạo `service.py` định nghĩa class `InventoryService` với constructor `InventoryService(products: list[Product])`. Cài đặt: `available(sku: str) -> int` trả `stock - reserved` (raise `KeyError` nếu không có sku); `reserve(sku: str, qty: int) -> bool` tăng `reserved` thêm `qty` và trả `True` nếu `qty > 0` và `qty <= available(sku)`, ngược lại không thay đổi và trả `False`; `release(sku: str, qty: int) -> bool` giảm `reserved` đi `qty` và trả `True` nếu `qty > 0` và `qty <= reserved`, ngược lại không thay đổi và trả `False`; `commit(sku: str, qty: int) -> bool` giảm cả `stock` và `reserved` đi `qty` (chuyển hàng đã giữ thành đã bán) và trả `True` nếu `qty > 0` và `qty <= reserved`, ngược lại trả `False`. Nếu `products` có `sku` trùng nhau thì constructor raise `ValueError`. Không dùng thư viện ngoài stdlib.",
+    "starter_files": {
+      "core.py": "from dataclasses import dataclass\n\n\n@dataclass\nclass Product:\n    sku: str\n    stock: int\n    reserved: int = 0\n"
+    },
+    "target_files": [
+      "service.py"
+    ],
+    "test_code": "import unittest\nfrom core import Product\nfrom service import InventoryService\n\n\nclass TestInventoryService(unittest.TestCase):\n    def test_available_and_missing(self):\n        svc = InventoryService([Product('A', 10, 3)])\n        self.assertEqual(svc.available('A'), 7)\n        with self.assertRaises(KeyError):\n            svc.available('NOPE')\n\n    def test_reserve_limits(self):\n        svc = InventoryService([Product('A', 10)])\n        self.assertTrue(svc.reserve('A', 4))\n        self.assertFalse(svc.reserve('A', 7))\n        self.assertFalse(svc.reserve('A', 0))\n        self.assertEqual(svc.available('A'), 6)\n\n    def test_release_and_commit(self):\n        svc = InventoryService([Product('A', 10, 5)])\n        self.assertTrue(svc.release('A', 2))\n        self.assertFalse(svc.release('A', 4))\n        self.assertTrue(svc.commit('A', 3))\n        self.assertEqual(svc.available('A'), 7)\n        self.assertFalse(svc.commit('A', 1))\n\n    def test_duplicate_sku(self):\n        with self.assertRaises(ValueError):\n            InventoryService([Product('A', 1), Product('A', 2)])\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C09_multi_file_contracts_08",
+    "category": "C09_multi_file_contracts",
+    "title": "Rule dataclass + PolicyService evaluate allow/deny",
+    "prompt": "Trong `core.py` đã có dataclass `Rule(action: str, resource: str, effect: str, priority: int = 0)` với `effect` là `'allow'` hoặc `'deny'`. Hãy tạo `service.py` định nghĩa class `PolicyService` với constructor `PolicyService(rules: list[Rule])`. Cài đặt: `evaluate(action: str, resource: str) -> str` chọn các rule khớp `action` và `resource` (hỗ trợ wildcard `'*'` cho cả hai trường), chọn rule có `priority` cao nhất (nếu hòa thì rule xuất hiện sau thắng), trả `effect` của rule đó; nếu không có rule nào khớp trả `'deny'` (mặc định từ chối). `add(rule: Rule) -> None` thêm rule. Nếu rule có `effect` không phải `'allow'`/`'deny'` thì constructor raise `ValueError`. Không dùng thư viện ngoài stdlib.",
+    "starter_files": {
+      "core.py": "from dataclasses import dataclass\n\n\n@dataclass\nclass Rule:\n    action: str\n    resource: str\n    effect: str\n    priority: int = 0\n"
+    },
+    "target_files": [
+      "service.py"
+    ],
+    "test_code": "import unittest\nfrom core import Rule\nfrom service import PolicyService\n\n\nclass TestPolicyService(unittest.TestCase):\n    def test_exact_match(self):\n        svc = PolicyService([Rule('read', 'doc', 'allow')])\n        self.assertEqual(svc.evaluate('read', 'doc'), 'allow')\n        self.assertEqual(svc.evaluate('write', 'doc'), 'deny')\n\n    def test_wildcards(self):\n        svc = PolicyService([Rule('*', 'doc', 'allow'), Rule('read', '*', 'deny')])\n        self.assertEqual(svc.evaluate('read', 'doc'), 'deny')\n        self.assertEqual(svc.evaluate('write', 'doc'), 'allow')\n\n    def test_priority_and_tie(self):\n        svc = PolicyService([Rule('read', 'doc', 'allow', 1), Rule('read', 'doc', 'deny', 5)])\n        self.assertEqual(svc.evaluate('read', 'doc'), 'deny')\n        svc2 = PolicyService([Rule('read', 'doc', 'allow', 2), Rule('read', 'doc', 'deny', 2)])\n        self.assertEqual(svc2.evaluate('read', 'doc'), 'deny')\n\n    def test_add_and_invalid_effect(self):\n        svc = PolicyService([])\n        self.assertEqual(svc.evaluate('read', 'doc'), 'deny')\n        svc.add(Rule('read', 'doc', 'allow'))\n        self.assertEqual(svc.evaluate('read', 'doc'), 'allow')\n        with self.assertRaises(ValueError):\n            PolicyService([Rule('read', 'doc', 'maybe')])\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C09_multi_file_contracts_09",
+    "category": "C09_multi_file_contracts",
+    "title": "LogEvent dataclass + SummaryService counts by level",
+    "prompt": "Trong `core.py` đã có dataclass `LogEvent(level: str, message: str, ts: int)` với `level` thuộc `{'DEBUG', 'INFO', 'WARN', 'ERROR'}`. Hãy tạo `service.py` định nghĩa class `SummaryService` với constructor `SummaryService(events: list[LogEvent])`. Cài đặt: `counts() -> dict[str, int]` trả dict chỉ chứa các level xuất hiện với số lần tương ứng; `count(level: str) -> int` trả số event của level đó (0 nếu không có); `filter_by_level(level: str) -> list[LogEvent]` trả các event có level tương ứng theo thứ tự ban đầu; `latest(level: str) -> LogEvent | None` trả event có `ts` lớn nhất của level đó (nếu hòa chọn event xuất hiện sau), hoặc `None` nếu không có. Nếu event có `level` không hợp lệ thì constructor raise `ValueError`. Không dùng thư viện ngoài stdlib.",
+    "starter_files": {
+      "core.py": "from dataclasses import dataclass\n\n\n@dataclass\nclass LogEvent:\n    level: str\n    message: str\n    ts: int\n"
+    },
+    "target_files": [
+      "service.py"
+    ],
+    "test_code": "import unittest\nfrom core import LogEvent\nfrom service import SummaryService\n\n\nclass TestSummaryService(unittest.TestCase):\n    def test_counts(self):\n        svc = SummaryService([LogEvent('INFO', 'a', 1), LogEvent('ERROR', 'b', 2), LogEvent('INFO', 'c', 3)])\n        self.assertEqual(svc.counts(), {'INFO': 2, 'ERROR': 1})\n        self.assertEqual(svc.count('WARN'), 0)\n\n    def test_filter_by_level(self):\n        svc = SummaryService([LogEvent('INFO', 'a', 1), LogEvent('WARN', 'b', 2), LogEvent('INFO', 'c', 3)])\n        self.assertEqual([e.message for e in svc.filter_by_level('INFO')], ['a', 'c'])\n\n    def test_latest(self):\n        svc = SummaryService([LogEvent('INFO', 'a', 5), LogEvent('INFO', 'b', 9), LogEvent('INFO', 'c', 9)])\n        self.assertEqual(svc.latest('INFO').message, 'c')\n        self.assertIsNone(svc.latest('ERROR'))\n\n    def test_invalid_level(self):\n        with self.assertRaises(ValueError):\n            SummaryService([LogEvent('TRACE', 'x', 1)])\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C09_multi_file_contracts_10",
+    "category": "C09_multi_file_contracts",
+    "title": "Booking dataclass + BookingService detect overlap",
+    "prompt": "Trong `core.py` đã có dataclass `Booking(id: str, room: str, start: int, end: int)` với khoảng thời gian nửa mở `[start, end)`. Hãy tạo `service.py` định nghĩa class `BookingService` với constructor `BookingService(bookings: list[Booking])`. Cài đặt: `overlaps(a: Booking, b: Booking) -> bool` trả `True` khi cùng `room` và `a.start < b.end and b.start < a.end`; `conflicts(booking: Booking) -> list[str]` trả danh sách `id` của các booking hiện có xung đột với `booking` (không tính chính nó nếu cùng `id`), sắp xếp theo `id` tăng dần; `book(booking: Booking) -> bool` thêm booking nếu không xung đột với booking nào hiện có và trả `True`, ngược lại không thêm và trả `False`; `cancel(booking_id: str) -> bool` xóa booking theo `id` và trả `True` nếu có xóa, ngược lại `False`. Nếu booking có `end <= start` thì constructor raise `ValueError`. Không dùng thư viện ngoài stdlib.",
+    "starter_files": {
+      "core.py": "from dataclasses import dataclass\n\n\n@dataclass\nclass Booking:\n    id: str\n    room: str\n    start: int\n    end: int\n"
+    },
+    "target_files": [
+      "service.py"
+    ],
+    "test_code": "import unittest\nfrom core import Booking\nfrom service import BookingService\n\n\nclass TestBookingService(unittest.TestCase):\n    def test_overlaps(self):\n        svc = BookingService([])\n        a = Booking('a', 'R1', 0, 10)\n        self.assertTrue(svc.overlaps(a, Booking('b', 'R1', 5, 15)))\n        self.assertFalse(svc.overlaps(a, Booking('b', 'R1', 10, 20)))\n        self.assertFalse(svc.overlaps(a, Booking('b', 'R2', 5, 15)))\n\n    def test_conflicts_sorted(self):\n        svc = BookingService([Booking('z', 'R1', 0, 10), Booking('a', 'R1', 5, 15), Booking('m', 'R2', 0, 10)])\n        self.assertEqual(svc.conflicts(Booking('q', 'R1', 6, 8)), ['a', 'z'])\n\n    def test_book_and_cancel(self):\n        svc = BookingService([Booking('a', 'R1', 0, 10)])\n        self.assertFalse(svc.book(Booking('b', 'R1', 5, 15)))\n        self.assertTrue(svc.book(Booking('b', 'R1', 10, 20)))\n        self.assertTrue(svc.cancel('a'))\n        self.assertFalse(svc.cancel('a'))\n\n    def test_invalid_range(self):\n        with self.assertRaises(ValueError):\n            BookingService([Booking('a', 'R1', 10, 10)])\n        with self.assertRaises(ValueError):\n            BookingService([Booking('a', 'R1', 10, 5)])\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  }
+]

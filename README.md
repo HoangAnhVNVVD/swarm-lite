@@ -118,7 +118,7 @@ python -m swarm_lite resume --repo /path/to/repo --strict
 
 ## Honest Benchmarks & Limitations
 
-From internal testing (`n=1` single-pass run, Python-focused 100-problem suite using the 4-model setup listed above, **0% prompt cache discount**, `60 RPM` cap; benchmark suite is not bundled in this repo yet — replay GIF shown at the top):
+From internal testing (`n=1` single-pass run, Python-focused 100-problem suite using the 4-model setup listed above, **0% prompt cache discount**, `60 RPM` cap — see [`benchmarks/`](benchmarks/README.md) for all 100 problem definitions and raw `bench100_swarm_lite.jsonl` results):
 
 - **Unit tests:** `5/5 PASS` (mocked LLM covering Fast-Path escalation, BOM/CRLF/cp1252/scope lock, truncated `finish_reason`, Windows `.cmd` via `COMSPEC`, in-proc compile).
 - **100-problem single-pass benchmark:** **`90/100 (90.0%)`**, `0` HTTP `429` errors (`rolled_back: 8`, `finish=length: 2`).

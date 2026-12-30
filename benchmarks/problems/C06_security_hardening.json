@@ -1,0 +1,112 @@
+[
+  {
+    "id": "C06_security_hardening_01",
+    "category": "C06_security_hardening",
+    "title": "safe_join chống path traversal",
+    "prompt": "Viết hàm `safe_join(root: str, rel: str) -> str` trong `sol.py`. Trả về đường dẫn tuyệt đối (dùng `os.path.abspath`) của `rel` nằm bên trong `root`. Ném `ValueError` nếu: `root` hoặc `rel` không phải `str`; `rel` rỗng hoặc chỉ khoảng trắng; `rel` chứa null byte `\\x00`; `rel` là đường dẫn tuyệt đối (bắt đầu bằng `/` hoặc `\\`); `rel` chứa ổ đĩa kiểu `C:` hoặc `C:\\` (regex `^[A-Za-z]:`); bất kỳ thành phần nào sau khi tách bởi `/` hoặc `\\` là `..`; tên file (phần cuối) là tên reserved của Windows không phân biệt hoa thường: `CON`, `PRN`, `AUX`, `NUL`, `COM1`..`COM9`, `LPT1`..`LPT9` (kể cả khi có đuôi như `CON.txt`); hoặc đường dẫn kết quả sau `os.path.abspath` không nằm trong `root` (dùng `os.path.commonpath`). Không dùng `eval`/`exec`/`subprocess`/`socket`/`ctypes`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nimport os\nfrom sol import safe_join\n\nclass TestSafeJoin(unittest.TestCase):\n    def test_normal(self):\n        root = os.path.abspath('/tmp/root')\n        self.assertEqual(safe_join(root, 'a/b.txt'), os.path.join(root, 'a', 'b.txt'))\n\n    def test_traversal(self):\n        with self.assertRaises(ValueError):\n            safe_join('/tmp/root', '../etc/passwd')\n        with self.assertRaises(ValueError):\n            safe_join('/tmp/root', 'a/../../b')\n\n    def test_absolute_and_drive(self):\n        with self.assertRaises(ValueError):\n            safe_join('/tmp/root', '/etc/passwd')\n        with self.assertRaises(ValueError):\n            safe_join('/tmp/root', 'C:\\\\Windows\\\\x')\n\n    def test_null_and_reserved(self):\n        with self.assertRaises(ValueError):\n            safe_join('/tmp/root', 'a\\x00b')\n        with self.assertRaises(ValueError):\n            safe_join('/tmp/root', 'CON.txt')\n        with self.assertRaises(ValueError):\n            safe_join('/tmp/root', 'sub/nul')\n\n    def test_empty_and_type(self):\n        with self.assertRaises(ValueError):\n            safe_join('/tmp/root', '')\n        with self.assertRaises(ValueError):\n            safe_join('/tmp/root', 123)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C06_security_hardening_02",
+    "category": "C06_security_hardening",
+    "title": "redact_secrets che thông tin nhạy cảm",
+    "prompt": "Viết hàm `redact_secrets(s: str) -> str` trong `sol.py`. Ném `TypeError` nếu `s` không phải `str`. Thay thế các mẫu nhạy cảm bằng `[REDACTED]`: (1) chuỗi bắt đầu bằng `sk-` theo sau bởi 8 ký tự chữ/số/`_`/`-` trở lên (regex `sk-[A-Za-z0-9_-]{8,}`); (2) `Bearer <token>` với token là chuỗi không khoảng trắng dài 8+ ký tự (giữ lại chữ `Bearer ` và che token); (3) `api_key=<value>` hoặc `api_key: <value>` (không phân biệt hoa thường với `api_key`, value là chuỗi không khoảng trắng dài 1+ ký tự, giữ lại tiền tố `api_key=`/`api_key:` và che value); (4) `token:<value>` hoặc `token=<value>` (không phân biệt hoa thường, value không khoảng trắng dài 1+ ký tự, giữ lại tiền tố và che value). Trả về chuỗi đã che. Không dùng `eval`/`exec`/`subprocess`/`socket`/`ctypes`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import redact_secrets\n\nclass TestRedact(unittest.TestCase):\n    def test_sk(self):\n        out = redact_secrets('key sk-abcdef123456 end')\n        self.assertIn('[REDACTED]', out)\n        self.assertNotIn('abcdef123456', out)\n\n    def test_bearer(self):\n        out = redact_secrets('Authorization: Bearer abcdefgh12345')\n        self.assertIn('Bearer [REDACTED]', out)\n        self.assertNotIn('abcdefgh12345', out)\n\n    def test_api_key_and_token(self):\n        out = redact_secrets('api_key=secret123 token:xyz789')\n        self.assertIn('api_key=[REDACTED]', out)\n        self.assertIn('token:[REDACTED]', out)\n        self.assertNotIn('secret123', out)\n        self.assertNotIn('xyz789', out)\n\n    def test_no_secret(self):\n        self.assertEqual(redact_secrets('hello world'), 'hello world')\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            redact_secrets(None)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C06_security_hardening_03",
+    "category": "C06_security_hardening",
+    "title": "html_escape không dùng module html",
+    "prompt": "Viết hàm `html_escape(s: str) -> str` trong `sol.py` mà KHÔNG được import module `html`. Ném `TypeError` nếu `s` không phải `str`. Thay thế theo thứ tự: `&` -> `&amp;`, `<` -> `&lt;`, `>` -> `&gt;`, `\"` -> `&quot;`, `'` -> `&#x27;`. Trả về chuỗi đã escape. Không dùng `eval`/`exec`/`subprocess`/`socket`/`ctypes`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import html_escape\n\nclass TestHtmlEscape(unittest.TestCase):\n    def test_basic(self):\n        self.assertEqual(html_escape('<script>alert(1)</script>'), '&lt;script&gt;alert(1)&lt;/script&gt;')\n\n    def test_amp_first(self):\n        self.assertEqual(html_escape('a & b'), 'a &amp; b')\n        self.assertEqual(html_escape('&lt;'), '&amp;lt;')\n\n    def test_quotes(self):\n        self.assertEqual(html_escape('\"x\" \\'y\\''), '&quot;x&quot; &#x27;y&#x27;')\n\n    def test_empty_and_type(self):\n        self.assertEqual(html_escape(''), '')\n        with self.assertRaises(TypeError):\n            html_escape(123)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C06_security_hardening_04",
+    "category": "C06_security_hardening",
+    "title": "validate_argv chặn lệnh nguy hiểm",
+    "prompt": "Viết hàm `validate_argv(argv: list[str]) -> list[str]` trong `sol.py`. Ném `TypeError` nếu `argv` không phải `list` hoặc có phần tử không phải `str`. Ném `ValueError` nếu: `argv` rỗng; phần tử đầu tiên (tên lệnh, lấy basename không phân biệt hoa thường, bỏ đuôi `.exe`/`.bat`/`.cmd`/`.ps1`) thuộc danh sách cấm `{'cmd', 'powershell', 'pwsh', 'sh', 'bash', 'zsh', 'wscript', 'cscript'}`; bất kỳ phần tử nào chứa ký tự metachar `;`, `|`, `&`, `` ` ``, `$`, `>`, `<`, `\\n`, `\\r`, hoặc null byte `\\x00`. Trả về bản sao `list(argv)` nếu hợp lệ. Không dùng `eval`/`exec`/`subprocess`/`socket`/`ctypes`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import validate_argv\n\nclass TestValidateArgv(unittest.TestCase):\n    def test_valid(self):\n        self.assertEqual(validate_argv(['python', 'script.py']), ['python', 'script.py'])\n\n    def test_empty(self):\n        with self.assertRaises(ValueError):\n            validate_argv([])\n\n    def test_blocked_command(self):\n        with self.assertRaises(ValueError):\n            validate_argv(['cmd', '/c', 'dir'])\n        with self.assertRaises(ValueError):\n            validate_argv(['C:\\\\Windows\\\\System32\\\\powershell.exe', '-c', 'x'])\n\n    def test_metachar(self):\n        with self.assertRaises(ValueError):\n            validate_argv(['echo', 'a;rm -rf /'])\n        with self.assertRaises(ValueError):\n            validate_argv(['echo', 'a|b'])\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            validate_argv('python')\n        with self.assertRaises(TypeError):\n            validate_argv(['python', 1])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C06_security_hardening_05",
+    "category": "C06_security_hardening",
+    "title": "verify_hmac_sha256 constant-time",
+    "prompt": "Viết hàm `verify_hmac_sha256(secret: bytes, body: bytes, sig: str) -> bool` trong `sol.py`. Ném `TypeError` nếu `secret` hoặc `body` không phải `bytes`, hoặc `sig` không phải `str`. Tính HMAC-SHA256 của `body` với `secret`, so sánh constant-time bằng `hmac.compare_digest` với `sig` (chuỗi hex, không phân biệt hoa thường). Trả về `True` nếu khớp, `False` nếu không khớp hoặc `sig` không phải hex hợp lệ (bắt `ValueError` khi `bytes.fromhex`). Không dùng `eval`/`exec`/`subprocess`/`socket`/`ctypes`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nimport hmac\nimport hashlib\nfrom sol import verify_hmac_sha256\n\nclass TestHmac(unittest.TestCase):\n    def _sig(self, secret, body):\n        return hmac.new(secret, body, hashlib.sha256).hexdigest()\n\n    def test_valid(self):\n        s = self._sig(b'secret', b'body')\n        self.assertTrue(verify_hmac_sha256(b'secret', b'body', s))\n\n    def test_uppercase_hex(self):\n        s = self._sig(b'secret', b'body').upper()\n        self.assertTrue(verify_hmac_sha256(b'secret', b'body', s))\n\n    def test_wrong(self):\n        self.assertFalse(verify_hmac_sha256(b'secret', b'body', '00' * 32))\n        self.assertFalse(verify_hmac_sha256(b'secret', b'body', 'nothex'))\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            verify_hmac_sha256('secret', b'body', 'x')\n        with self.assertRaises(TypeError):\n            verify_hmac_sha256(b'secret', b'body', b'x')\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C06_security_hardening_06",
+    "category": "C06_security_hardening",
+    "title": "is_safe_url chặn SSRF nội bộ",
+    "prompt": "Viết hàm `is_safe_url(url: str) -> bool` trong `sol.py`. Ném `TypeError` nếu `url` không phải `str`. Dùng `urllib.parse.urlsplit`. Trả về `False` nếu: scheme không phải `http` hoặc `https`; không có hostname; hostname (lowercase) là `localhost`, kết thúc bằng `.localhost`, hoặc là địa chỉ IP thuộc dải riêng/loopback/link-local: `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `0.0.0.0/8`, `::1`, `fc00::/7`, `fe80::/10` (dùng `ipaddress.ip_address` và `ipaddress.ip_network`). Trả về `True` nếu hợp lệ. Không dùng `eval`/`exec`/`subprocess`/`socket`/`ctypes`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import is_safe_url\n\nclass TestSafeUrl(unittest.TestCase):\n    def test_public(self):\n        self.assertTrue(is_safe_url('https://example.com/path'))\n        self.assertTrue(is_safe_url('http://8.8.8.8/'))\n\n    def test_scheme(self):\n        self.assertFalse(is_safe_url('ftp://example.com'))\n        self.assertFalse(is_safe_url('file:///etc/passwd'))\n\n    def test_localhost_and_private(self):\n        self.assertFalse(is_safe_url('http://localhost:8000'))\n        self.assertFalse(is_safe_url('http://127.0.0.1/'))\n        self.assertFalse(is_safe_url('http://10.0.0.5/'))\n        self.assertFalse(is_safe_url('http://192.168.1.1/'))\n        self.assertFalse(is_safe_url('http://169.254.169.254/latest/meta-data'))\n        self.assertFalse(is_safe_url('http://[::1]/'))\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            is_safe_url(None)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C06_security_hardening_07",
+    "category": "C06_security_hardening",
+    "title": "check_password_policy",
+    "prompt": "Viết hàm `check_password_policy(pw: str) -> tuple[bool, list[str]]` trong `sol.py`. Ném `TypeError` nếu `pw` không phải `str`. Kiểm tra: độ dài >= 12; có ít nhất 1 chữ hoa (`str.isupper`); 1 chữ thường (`str.islower`); 1 chữ số (`str.isdigit`); 1 ký tự đặc biệt (không phải chữ/số, tức `not c.isalnum()`); không chứa khoảng trắng (`any(c.isspace() for c in pw)`). Trả về `(True, [])` nếu đạt tất cả, ngược lại `(False, errors)` với `errors` là list mã lỗi theo thứ tự: `'too_short'`, `'no_upper'`, `'no_lower'`, `'no_digit'`, `'no_special'`, `'has_whitespace'`. Không dùng `eval`/`exec`/`subprocess`/`socket`/`ctypes`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import check_password_policy\n\nclass TestPasswordPolicy(unittest.TestCase):\n    def test_valid(self):\n        ok, errs = check_password_policy('Abcdef12345!')\n        self.assertTrue(ok)\n        self.assertEqual(errs, [])\n\n    def test_short(self):\n        ok, errs = check_password_policy('Ab1!')\n        self.assertFalse(ok)\n        self.assertIn('too_short', errs)\n\n    def test_missing_classes(self):\n        ok, errs = check_password_policy('abcdefghijkl')\n        self.assertFalse(ok)\n        self.assertEqual(errs, ['no_upper', 'no_digit', 'no_special'])\n\n    def test_whitespace(self):\n        ok, errs = check_password_policy('Abcdef12345! ')\n        self.assertFalse(ok)\n        self.assertIn('has_whitespace', errs)\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            check_password_policy(123)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C06_security_hardening_08",
+    "category": "C06_security_hardening",
+    "title": "safe_rel_members lọc zip/tar traversal",
+    "prompt": "Viết hàm `safe_rel_members(names: list[str]) -> list[str]` trong `sol.py`. Ném `TypeError` nếu `names` không phải `list` hoặc có phần tử không phải `str`. Trả về list các tên an toàn (giữ nguyên thứ tự, bỏ trùng lặp giữ lần đầu) sau khi loại bỏ: tên rỗng; tên bắt đầu bằng `/` hoặc `\\`; tên chứa `\\x00`; tên có ổ đĩa `^[A-Za-z]:`; tên chứa thành phần `..` khi tách bởi `/` hoặc `\\`; tên kết thúc bằng `/` hoặc `\\` (thư mục) — vẫn giữ nếu không có traversal nhưng bỏ dấu `/` cuối? Quy tắc: bỏ hoàn toàn các tên kết thúc bằng `/` hoặc `\\`. Không dùng `eval`/`exec`/`subprocess`/`socket`/`ctypes`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import safe_rel_members\n\nclass TestSafeMembers(unittest.TestCase):\n    def test_filter(self):\n        names = ['a.txt', '../evil', '/abs', 'dir/b.txt', 'C:\\\\x', 'dir/']\n        self.assertEqual(safe_rel_members(names), ['a.txt', 'dir/b.txt'])\n\n    def test_dedup(self):\n        self.assertEqual(safe_rel_members(['a', 'a', 'b']), ['a', 'b'])\n\n    def test_null_and_empty(self):\n        self.assertEqual(safe_rel_members(['', 'a\\x00b', 'ok']), ['ok'])\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            safe_rel_members('a')\n        with self.assertRaises(TypeError):\n            safe_rel_members(['a', 1])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C06_security_hardening_09",
+    "category": "C06_security_hardening",
+    "title": "build_select_where parameterized SQL",
+    "prompt": "Viết hàm `build_select_where(table: str, filters: dict[str, object]) -> tuple[str, list[object]]` trong `sol.py`. Ném `TypeError` nếu `table` không phải `str` hoặc `filters` không phải `dict`. Ném `ValueError` nếu `table` không khớp regex `^[A-Za-z_][A-Za-z0-9_]*$`; bất kỳ key nào trong `filters` không khớp regex `^[A-Za-z_][A-Za-z0-9_]*$`; hoặc value là `None` (không hỗ trợ). Trả về `(sql, params)` với `sql = 'SELECT * FROM <table> WHERE <col1> = ? AND <col2> = ?'` (các cột theo thứ tự chèn của dict), `params` là list value tương ứng. Nếu `filters` rỗng trả về `('SELECT * FROM <table>', [])`. Không dùng `eval`/`exec`/`subprocess`/`socket`/`ctypes`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import build_select_where\n\nclass TestBuildSql(unittest.TestCase):\n    def test_basic(self):\n        sql, params = build_select_where('users', {'id': 1, 'name': 'a'})\n        self.assertEqual(sql, 'SELECT * FROM users WHERE id = ? AND name = ?')\n        self.assertEqual(params, [1, 'a'])\n\n    def test_empty_filters(self):\n        self.assertEqual(build_select_where('users', {}), ('SELECT * FROM users', []))\n\n    def test_injection_table(self):\n        with self.assertRaises(ValueError):\n            build_select_where('users; DROP TABLE x', {})\n        with self.assertRaises(ValueError):\n            build_select_where('users', {'id; --': 1})\n\n    def test_none_value(self):\n        with self.assertRaises(ValueError):\n            build_select_where('users', {'id': None})\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            build_select_where(123, {})\n        with self.assertRaises(TypeError):\n            build_select_where('users', [])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C06_security_hardening_10",
+    "category": "C06_security_hardening",
+    "title": "sanitize_filename an toàn Windows",
+    "prompt": "Viết hàm `sanitize_filename(name: str) -> str` trong `sol.py`. Ném `TypeError` nếu `name` không phải `str`. Quy tắc: loại bỏ các ký tự cấm Windows `< > : \" / \\ | ? *` và ký tự điều khiển (ord < 32); thay khoảng trắng liên tiếp bằng `_`; cắt bỏ dấu chấm và khoảng trắng ở cuối; nếu kết quả rỗng hoặc chỉ gồm dấu chấm thì trả về `'unnamed'`; nếu phần tên trước dấu chấm đầu tiên (không phân biệt hoa thường) là tên reserved `CON`, `PRN`, `AUX`, `NUL`, `COM1`..`COM9`, `LPT1`..`LPT9` thì thêm tiền tố `_`; giới hạn độ dài tối đa 255 ký tự (cắt bớt). Trả về tên đã làm sạch. Không dùng `eval`/`exec`/`subprocess`/`socket`/`ctypes`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import sanitize_filename\n\nclass TestSanitize(unittest.TestCase):\n    def test_forbidden_chars(self):\n        self.assertEqual(sanitize_filename('a<b>c:d\"e/f\\\\g|h?i*j'), 'abcdefghij')\n\n    def test_trailing_dot_space(self):\n        self.assertEqual(sanitize_filename('file.txt... '), 'file.txt')\n\n    def test_reserved(self):\n        self.assertEqual(sanitize_filename('CON.txt'), '_CON.txt')\n        self.assertEqual(sanitize_filename('nul'), '_nul')\n\n    def test_empty_and_dots(self):\n        self.assertEqual(sanitize_filename('...'), 'unnamed')\n        self.assertEqual(sanitize_filename(''), 'unnamed')\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            sanitize_filename(None)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  }
+]

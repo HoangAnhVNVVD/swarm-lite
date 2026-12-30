@@ -1,0 +1,112 @@
+[
+  {
+    "id": "C04_vietnamese_utf8_01",
+    "category": "C04_vietnamese_utf8",
+    "title": "Bỏ dấu tiếng Việt",
+    "prompt": "Viết hàm `bo_dau(s: str) -> str` trong file `sol.py`. Hàm trả về chuỗi `s` đã bỏ toàn bộ dấu tiếng Việt (dấu thanh và dấu phụ) và chuyển `đ`/`Đ` thành `d`/`D`. Các ký tự không phải tiếng Việt được giữ nguyên. Nếu `s` không phải `str` thì raise `TypeError`. Ví dụ: `bo_dau('Tiếng Việt Đẹp') == 'Tieng Viet Dep'`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import bo_dau\n\nclass TestBoDau(unittest.TestCase):\n    def test_co_ban(self):\n        self.assertEqual(bo_dau('Tiếng Việt Đẹp'), 'Tieng Viet Dep')\n\n    def test_chuoi_rong(self):\n        self.assertEqual(bo_dau(''), '')\n\n    def test_khong_dau(self):\n        self.assertEqual(bo_dau('Hello 123!'), 'Hello 123!')\n\n    def test_d_hoa_thuong(self):\n        self.assertEqual(bo_dau('Đà Nẵng đẹp'), 'Da Nang dep')\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            bo_dau(123)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C04_vietnamese_utf8_02",
+    "category": "C04_vietnamese_utf8",
+    "title": "Tạo URL slug",
+    "prompt": "Viết hàm `slugify(s: str) -> str` trong file `sol.py`. Hàm tạo URL slug sạch từ chuỗi tiếng Việt: bỏ dấu tiếng Việt (kể cả `đ`/`Đ` thành `d`/`D`), chuyển chữ hoa thành chữ thường, thay mọi nhóm ký tự không phải chữ cái ASCII `a-z` hoặc chữ số `0-9` bằng một dấu gạch ngang `-`, xóa dấu gạch ngang ở đầu và cuối chuỗi. Nếu kết quả rỗng thì trả về chuỗi rỗng. Nếu `s` không phải `str` thì raise `TypeError`. Ví dụ: `slugify('  Lập Trình Python 3.12! ') == 'lap-trinh-python-3-12'`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import slugify\n\nclass TestSlugify(unittest.TestCase):\n    def test_co_ban(self):\n        self.assertEqual(slugify('  Lập Trình Python 3.12! '), 'lap-trinh-python-3-12')\n\n    def test_ky_tu_dac_biet(self):\n        self.assertEqual(slugify('Đà Nẵng --- Việt Nam'), 'da-nang-viet-nam')\n\n    def test_rong_va_khoang_trang(self):\n        self.assertEqual(slugify('   '), '')\n        self.assertEqual(slugify('!!!'), '')\n\n    def test_giu_so(self):\n        self.assertEqual(slugify('2024'), '2024')\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            slugify(None)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C04_vietnamese_utf8_03",
+    "category": "C04_vietnamese_utf8",
+    "title": "Chuẩn hóa NFC và LF",
+    "prompt": "Viết hàm `chuan_hoa_nfc_lf(s: str) -> str` trong file `sol.py`. Hàm chuẩn hóa chuỗi: bỏ ký tự BOM `\\ufeff` ở đầu chuỗi (nếu có), chuyển mọi `\\r\\n` và `\\r` thành `\\n`, sau đó chuẩn hóa Unicode về dạng NFC bằng `unicodedata.normalize('NFC', ...)`. Nếu `s` không phải `str` thì raise `TypeError`. Ví dụ: `chuan_hoa_nfc_lf('\\ufeffa\\r\\nb') == 'a\\nb'`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import chuan_hoa_nfc_lf\n\nclass TestChuanHoa(unittest.TestCase):\n    def test_bom_va_crlf(self):\n        self.assertEqual(chuan_hoa_nfc_lf('\\ufeffa\\r\\nb'), 'a\\nb')\n\n    def test_cr_don(self):\n        self.assertEqual(chuan_hoa_nfc_lf('a\\rb'), 'a\\nb')\n\n    def test_nfc(self):\n        nfd = 'e\\u0302\\u0301'\n        self.assertEqual(chuan_hoa_nfc_lf(nfd), '\\u1ebf')\n\n    def test_khong_bom_giua(self):\n        self.assertEqual(chuan_hoa_nfc_lf('a\\ufeffb'), 'a\\ufeffb')\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            chuan_hoa_nfc_lf(b'abc')\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C04_vietnamese_utf8_04",
+    "category": "C04_vietnamese_utf8",
+    "title": "Sắp xếp tên tiếng Việt",
+    "prompt": "Viết hàm `sap_xep_ten_vn(ds: list[str]) -> list[str]` trong file `sol.py`. Hàm trả về danh sách mới gồm các tên đã sắp xếp theo tên chính (từ cuối cùng) trước, rồi đến họ và tên đệm, so sánh không phân biệt dấu tiếng Việt và không phân biệt hoa thường. Không làm thay đổi danh sách đầu vào. Nếu `ds` không phải `list` hoặc có phần tử không phải `str` thì raise `TypeError`. Ví dụ: `sap_xep_ten_vn(['Nguyễn An', 'Trần Bình']) == ['Nguyễn An', 'Trần Bình']`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import sap_xep_ten_vn\n\nclass TestSapXepTen(unittest.TestCase):\n    def test_co_ban(self):\n        ds = ['Nguyễn An', 'Trần Bình']\n        self.assertEqual(sap_xep_ten_vn(ds), ['Nguyễn An', 'Trần Bình'])\n\n    def test_theo_ten_chinh(self):\n        ds = ['Lê Văn An', 'Trần Bình', 'Phạm An']\n        self.assertEqual(sap_xep_ten_vn(ds), ['Lê Văn An', 'Phạm An', 'Trần Bình'])\n\n    def test_khong_doi_dau_vao(self):\n        ds = ['B', 'A']\n        sap_xep_ten_vn(ds)\n        self.assertEqual(ds, ['B', 'A'])\n\n    def test_danh_sach_rong(self):\n        self.assertEqual(sap_xep_ten_vn([]), [])\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            sap_xep_ten_vn(['A', 1])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C04_vietnamese_utf8_05",
+    "category": "C04_vietnamese_utf8",
+    "title": "Đọc số tiếng Việt",
+    "prompt": "Viết hàm `doc_so_vn(n: int) -> str` trong file `sol.py`. Hàm đọc số nguyên `n` trong khoảng 0..999999 thành chữ tiếng Việt chuẩn, ví dụ `0 -> 'không'`, `15 -> 'mười lăm'`, `105 -> 'một trăm lẻ năm'`, `1000 -> 'một nghìn'`, `100000 -> 'một trăm nghìn'`. Nếu `n` không phải `int` hoặc là `bool` thì raise `TypeError`; nếu `n < 0` hoặc `n > 999999` thì raise `ValueError`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import doc_so_vn\n\nclass TestDocSo(unittest.TestCase):\n    def test_so_nho(self):\n        self.assertEqual(doc_so_vn(0), 'không')\n        self.assertEqual(doc_so_vn(15), 'mười lăm')\n\n    def test_tram_le(self):\n        self.assertEqual(doc_so_vn(105), 'một trăm lẻ năm')\n\n    def test_nghin(self):\n        self.assertEqual(doc_so_vn(1000), 'một nghìn')\n        self.assertEqual(doc_so_vn(100000), 'một trăm nghìn')\n\n    def test_gioi_han(self):\n        self.assertEqual(doc_so_vn(999999), 'chín trăm chín mươi chín nghìn chín trăm chín mươi chín')\n\n    def test_loi(self):\n        with self.assertRaises(ValueError):\n            doc_so_vn(-1)\n        with self.assertRaises(ValueError):\n            doc_so_vn(1000000)\n        with self.assertRaises(TypeError):\n            doc_so_vn(True)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C04_vietnamese_utf8_06",
+    "category": "C04_vietnamese_utf8",
+    "title": "Che email và số điện thoại",
+    "prompt": "Viết hàm `che_thong_tin_vn(s: str) -> str` trong file `sol.py`. Hàm che thông tin nhạy cảm trong chuỗi: email dạng `ten@domain.tld` được thay bằng `***@domain.tld` (giữ phần domain); số điện thoại Việt Nam dạng `0xxxxxxxxx` hoặc `+84xxxxxxxxx` (10 chữ số sau `0` hoặc `+84`) được thay bằng `***` + 3 chữ số cuối. Các phần còn lại giữ nguyên. Nếu `s` không phải `str` thì raise `TypeError`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import che_thong_tin_vn\n\nclass TestCheThongTin(unittest.TestCase):\n    def test_email(self):\n        self.assertEqual(che_thong_tin_vn('lien he a@b.com'), 'lien he ***@b.com')\n\n    def test_sdt_0(self):\n        self.assertEqual(che_thong_tin_vn('goi 0912345678'), 'goi ***678')\n\n    def test_sdt_84(self):\n        self.assertEqual(che_thong_tin_vn('goi +84912345678'), 'goi ***678')\n\n    def test_khong_co_gi(self):\n        self.assertEqual(che_thong_tin_vn('xin chao'), 'xin chao')\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            che_thong_tin_vn(123)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C04_vietnamese_utf8_07",
+    "category": "C04_vietnamese_utf8",
+    "title": "Ngắt dòng UTF-8",
+    "prompt": "Viết hàm `word_wrap_utf8(s: str, width: int) -> str` trong file `sol.py`. Hàm ngắt chuỗi `s` thành các dòng có độ dài tối đa `width` ký tự, ưu tiên ngắt tại khoảng trắng và giữ nguyên các từ có dấu tiếng Việt (không chẻ giữa từ nếu từ đó dài hơn `width` thì đặt nguyên từ trên một dòng). Các dòng nối bằng `\\n`. Nếu `s` không phải `str` hoặc `width` không phải `int` thì raise `TypeError`; nếu `width <= 0` thì raise `ValueError`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import word_wrap_utf8\n\nclass TestWordWrap(unittest.TestCase):\n    def test_ngat_co_ban(self):\n        self.assertEqual(word_wrap_utf8('xin chào bạn', 8), 'xin chào\\nbạn')\n\n    def test_tu_dai_hon_width(self):\n        self.assertEqual(word_wrap_utf8('siêu dài', 3), 'siêu\\ndài')\n\n    def test_khong_ngat(self):\n        self.assertEqual(word_wrap_utf8('abc', 10), 'abc')\n\n    def test_rong(self):\n        self.assertEqual(word_wrap_utf8('', 5), '')\n\n    def test_loi(self):\n        with self.assertRaises(ValueError):\n            word_wrap_utf8('abc', 0)\n        with self.assertRaises(TypeError):\n            word_wrap_utf8('abc', '5')\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C04_vietnamese_utf8_08",
+    "category": "C04_vietnamese_utf8",
+    "title": "Kiểm tra JSONL UTF-8",
+    "prompt": "Viết hàm `kiem_tra_jsonl_utf8(raw_bytes: bytes) -> list[str]` trong file `sol.py`. Hàm kiểm tra dữ liệu JSONL dạng bytes: nếu có BOM UTF-8 ở đầu thì trả về danh sách lỗi chứa `'BOM'`; nếu không giải mã được UTF-8 thì trả về danh sách lỗi chứa `'invalid UTF-8'`; nếu một dòng không phải JSON hợp lệ thì thêm lỗi dạng `'line <số>: invalid JSON'` (đánh số từ 1). Nếu hợp lệ hoàn toàn thì trả về danh sách rỗng. Nếu `raw_bytes` không phải `bytes` thì raise `TypeError`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import kiem_tra_jsonl_utf8\n\nclass TestJsonl(unittest.TestCase):\n    def test_hop_le(self):\n        self.assertEqual(kiem_tra_jsonl_utf8(b'{\"a\":1}\\n{\"b\":2}'), [])\n\n    def test_bom(self):\n        self.assertIn('BOM', kiem_tra_jsonl_utf8(b'\\xef\\xbb\\xbf{\"a\":1}'))\n\n    def test_invalid_utf8(self):\n        self.assertIn('invalid UTF-8', kiem_tra_jsonl_utf8(b'\\xff\\xfe'))\n\n    def test_json_loi(self):\n        self.assertIn('line 2: invalid JSON', kiem_tra_jsonl_utf8(b'{\"a\":1}\\n{bad}'))\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            kiem_tra_jsonl_utf8('abc')\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C04_vietnamese_utf8_09",
+    "category": "C04_vietnamese_utf8",
+    "title": "Đếm tần suất từ tiếng Việt",
+    "prompt": "Viết hàm `dem_tu_vn(s: str) -> dict[str, int]` trong file `sol.py`. Hàm đếm tần suất từ trong chuỗi tiếng Việt: chuyển về chữ thường, bỏ dấu câu (các ký tự không phải chữ cái Unicode hoặc chữ số), tách từ theo khoảng trắng, trả về dict ánh xạ từ -> số lần xuất hiện. Nếu `s` không phải `str` thì raise `TypeError`. Ví dụ: `dem_tu_vn('Xin chào, xin chào!') == {'xin': 2, 'chào': 2}`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import dem_tu_vn\n\nclass TestDemTu(unittest.TestCase):\n    def test_co_ban(self):\n        self.assertEqual(dem_tu_vn('Xin chào, xin chào!'), {'xin': 2, 'chào': 2})\n\n    def test_rong(self):\n        self.assertEqual(dem_tu_vn(''), {})\n\n    def test_dau_cau(self):\n        self.assertEqual(dem_tu_vn('Việt Nam. Việt Nam!'), {'việt': 2, 'nam': 2})\n\n    def test_unicode(self):\n        self.assertEqual(dem_tu_vn('Đà Nẵng đà nẵng'), {'đà': 2, 'nẵng': 2})\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            dem_tu_vn(None)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C04_vietnamese_utf8_10",
+    "category": "C04_vietnamese_utf8",
+    "title": "Cắt chuỗi an toàn UTF-8",
+    "prompt": "Viết hàm `cat_ngan_an_toan(s: str, max_bytes: int) -> str` trong file `sol.py`. Hàm cắt chuỗi `s` sao cho kết quả mã hóa UTF-8 có độ dài không vượt quá `max_bytes` byte và không chẻ giữa ký tự UTF-8 đa byte. Nếu `s` không phải `str` hoặc `max_bytes` không phải `int` thì raise `TypeError`; nếu `max_bytes < 0` thì raise `ValueError`. Ví dụ: `cat_ngan_an_toan('Tiếng Việt', 7) == 'Tiế'` (mỗi ký tự có dấu chiếm nhiều byte).",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import cat_ngan_an_toan\n\nclass TestCatNgan(unittest.TestCase):\n    def test_co_ban(self):\n        self.assertEqual(cat_ngan_an_toan('Tiếng Việt', 7), 'Tiế')\n\n    def test_du_byte(self):\n        self.assertEqual(cat_ngan_an_toan('abc', 10), 'abc')\n\n    def test_zero(self):\n        self.assertEqual(cat_ngan_an_toan('Tiếng', 0), '')\n\n    def test_khong_che_ky_tu(self):\n        self.assertEqual(cat_ngan_an_toan('ế', 2), '')\n        self.assertEqual(cat_ngan_an_toan('ế', 3), 'ế')\n\n    def test_loi(self):\n        with self.assertRaises(ValueError):\n            cat_ngan_an_toan('abc', -1)\n        with self.assertRaises(TypeError):\n            cat_ngan_an_toan('abc', '1')\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  }
+]

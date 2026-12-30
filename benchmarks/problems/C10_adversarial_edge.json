@@ -1,0 +1,112 @@
+[
+  {
+    "id": "C10_adversarial_edge_01",
+    "category": "C10_adversarial_edge",
+    "title": "flatten_json nested dict/list",
+    "prompt": "Viết hàm flatten_json(obj, sep='.') -> dict. Đệ quy làm phẳng dict lồng nhau và list lồng nhau thành dict phẳng với key nối bằng sep. Quy tắc: với dict, key con là f'{prefix}{sep}{k}' (nếu prefix rỗng thì chỉ k); với list, key con là f'{prefix}{sep}{i}' (i là index int); giá trị rỗng (dict {} hoặc list []) được giữ lại thành key với giá trị {} hoặc [] tương ứng; None là giá trị lá bình thường (giữ None). Nếu obj không phải dict/list ở cấp gốc, trả về {'': obj}. Không dùng eval/exec. Ví dụ: flatten_json({'a': {'b': 1}, 'c': [2, {'d': 3}]}) == {'a.b': 1, 'c.0': 2, 'c.1.d': 3}.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import flatten_json\n\nclass T(unittest.TestCase):\n    def test_nested(self):\n        self.assertEqual(flatten_json({'a': {'b': 1}, 'c': [2, {'d': 3}]}), {'a.b': 1, 'c.0': 2, 'c.1.d': 3})\n    def test_empty_and_none(self):\n        self.assertEqual(flatten_json({'a': {}, 'b': [], 'c': None}), {'a': {}, 'b': [], 'c': None})\n    def test_sep(self):\n        self.assertEqual(flatten_json({'a': {'b': 1}}, sep='/'), {'a/b': 1})\n    def test_scalar_root(self):\n        self.assertEqual(flatten_json(5), {'': 5})\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C10_adversarial_edge_02",
+    "category": "C10_adversarial_edge",
+    "title": "unflatten_json conflict detection",
+    "prompt": "Viết hàm unflatten_json(d, sep='.') -> dict. Đảo ngược flatten_json: nhận dict phẳng key nối bằng sep, dựng lại dict/list lồng nhau. Quy tắc: nếu tất cả segment con của một node là chuỗi số nguyên không âm thì node đó là list (sắp theo index, index phải liên tục từ 0, nếu thiếu index raise ValueError); ngược lại là dict. Nếu một key vừa là lá vừa là tiền tố của key khác (xung đột) raise ValueError. Nếu d có key rỗng '' thì trả về giá trị đó trực tiếp. Không dùng eval/exec. Ví dụ: unflatten_json({'a.b': 1, 'c.0': 2}) == {'a': {'b': 1}, 'c': [2]}.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import unflatten_json\n\nclass T(unittest.TestCase):\n    def test_roundtrip(self):\n        self.assertEqual(unflatten_json({'a.b': 1, 'c.0': 2, 'c.1.d': 3}), {'a': {'b': 1}, 'c': [2, {'d': 3}]})\n    def test_conflict(self):\n        with self.assertRaises(ValueError):\n            unflatten_json({'a': 1, 'a.b': 2})\n    def test_missing_index(self):\n        with self.assertRaises(ValueError):\n            unflatten_json({'a.0': 1, 'a.2': 2})\n    def test_empty_key(self):\n        self.assertEqual(unflatten_json({'': 5}), 5)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C10_adversarial_edge_03",
+    "category": "C10_adversarial_edge",
+    "title": "diff_dicts recursive",
+    "prompt": "Viết hàm diff_dicts(old, new) -> dict trả về {'added': dict, 'removed': dict, 'changed': dict}. So sánh đệ quy hai dict. Key chỉ có trong new -> added[key] = new[key]; key chỉ có trong old -> removed[key] = old[key]; key có ở cả hai: nếu cả hai giá trị đều là dict thì đệ quy và chỉ đưa vào changed[key] nếu kết quả con không rỗng (dạng {'added':..., 'removed':..., 'changed':...}); nếu giá trị khác nhau (so sánh bằng ==) thì changed[key] = {'old': old[key], 'new': new[key]}. Nếu old hoặc new không phải dict raise TypeError. Không dùng eval/exec.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import diff_dicts\n\nclass T(unittest.TestCase):\n    def test_basic(self):\n        r = diff_dicts({'a': 1, 'b': 2}, {'b': 3, 'c': 4})\n        self.assertEqual(r, {'added': {'c': 4}, 'removed': {'a': 1}, 'changed': {'b': {'old': 2, 'new': 3}}})\n    def test_nested(self):\n        r = diff_dicts({'x': {'a': 1}}, {'x': {'a': 2}})\n        self.assertEqual(r['changed']['x']['changed']['a'], {'old': 1, 'new': 2})\n    def test_no_change(self):\n        self.assertEqual(diff_dicts({'a': 1}, {'a': 1}), {'added': {}, 'removed': {}, 'changed': {}})\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            diff_dicts([], {})\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C10_adversarial_edge_04",
+    "category": "C10_adversarial_edge",
+    "title": "chunk_items generator support",
+    "prompt": "Viết hàm chunk_items(items, size) -> list[list]. Chia iterable items (có thể là generator) thành các list con mỗi list tối đa size phần tử, giữ nguyên thứ tự; list cuối có thể ngắn hơn. Nếu size <= 0 hoặc không phải int raise ValueError. Nếu items rỗng trả về []. Không dùng eval/exec. Ví dụ: chunk_items((x for x in range(5)), 2) == [[0, 1], [2, 3], [4]].",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import chunk_items\n\nclass T(unittest.TestCase):\n    def test_generator(self):\n        self.assertEqual(chunk_items((x for x in range(5)), 2), [[0, 1], [2, 3], [4]])\n    def test_exact(self):\n        self.assertEqual(chunk_items([1, 2, 3, 4], 2), [[1, 2], [3, 4]])\n    def test_empty(self):\n        self.assertEqual(chunk_items([], 3), [])\n    def test_bad_size(self):\n        with self.assertRaises(ValueError):\n            chunk_items([1], 0)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C10_adversarial_edge_05",
+    "category": "C10_adversarial_edge",
+    "title": "dedupe_preserve_order unhashable",
+    "prompt": "Viết hàm dedupe_preserve_order(items, key=None) -> list. Loại bỏ phần tử trùng lặp giữ thứ tự xuất hiện đầu tiên. Nếu key là None, dùng chính phần tử làm khóa; nếu key là callable, dùng key(item) làm khóa. Khóa phải hashable; nếu khóa không hashable raise TypeError. Phần tử gốc (không phải khóa) được giữ trong kết quả. Không dùng eval/exec. Ví dụ: dedupe_preserve_order([{'a': 1}, {'a': 1}, {'a': 2}], key=lambda d: d['a']) == [{'a': 1}, {'a': 2}].",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import dedupe_preserve_order\n\nclass T(unittest.TestCase):\n    def test_unhashable_with_key(self):\n        r = dedupe_preserve_order([{'a': 1}, {'a': 1}, {'a': 2}], key=lambda d: d['a'])\n        self.assertEqual(r, [{'a': 1}, {'a': 2}])\n    def test_plain(self):\n        self.assertEqual(dedupe_preserve_order([3, 1, 3, 2, 1]), [3, 1, 2])\n    def test_unhashable_no_key(self):\n        with self.assertRaises(TypeError):\n            dedupe_preserve_order([[1], [1]])\n    def test_empty(self):\n        self.assertEqual(dedupe_preserve_order([]), [])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C10_adversarial_edge_06",
+    "category": "C10_adversarial_edge",
+    "title": "group_by_multi nested grouping",
+    "prompt": "Viết hàm group_by_multi(items, keys) -> dict. keys là list/tuple các callable nhận item và trả về khóa hashable. Nhóm items thành dict lồng nhau theo từng key theo thứ tự: cấp ngoài cùng dùng keys[0], cấp tiếp theo dùng keys[1], ...; lá là list các item giữ nguyên thứ tự. Nếu keys rỗng trả về {'': list(items)}. Nếu keys không phải list/tuple hoặc phần tử không callable raise TypeError. Không dùng eval/exec. Ví dụ: group_by_multi([{'a':1,'b':2}], [lambda x: x['a'], lambda x: x['b']]) == {1: {2: [{'a':1,'b':2}]}}.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import group_by_multi\n\nclass T(unittest.TestCase):\n    def test_two_levels(self):\n        items = [{'a': 1, 'b': 2}, {'a': 1, 'b': 3}, {'a': 2, 'b': 2}]\n        r = group_by_multi(items, [lambda x: x['a'], lambda x: x['b']])\n        self.assertEqual(r[1][2], [{'a': 1, 'b': 2}])\n        self.assertEqual(len(r[1][3]), 1)\n        self.assertEqual(r[2][2], [{'a': 2, 'b': 2}])\n    def test_empty_keys(self):\n        self.assertEqual(group_by_multi([1, 2], []), {'': [1, 2]})\n    def test_empty_items(self):\n        self.assertEqual(group_by_multi([], [lambda x: x]), {})\n    def test_bad_keys(self):\n        with self.assertRaises(TypeError):\n            group_by_multi([1], [1])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C10_adversarial_edge_07",
+    "category": "C10_adversarial_edge",
+    "title": "top_k_frequent lexicographic tie-break",
+    "prompt": "Viết hàm top_k_frequent(items, k) -> list. Trả về list gồm tối đa k phần tử xuất hiện nhiều nhất trong items, sắp xếp giảm dần theo tần suất; nếu tần suất bằng nhau thì sắp xếp tăng dần theo thứ tự từ điển của phần tử (so sánh bằng <). Nếu k <= 0 trả về []. Nếu k > số phần tử khác nhau thì trả về tất cả. Phần tử phải hashable, nếu không raise TypeError. Không dùng eval/exec. Ví dụ: top_k_frequent(['b', 'a', 'b', 'c', 'a'], 2) == ['a', 'b'].",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import top_k_frequent\n\nclass T(unittest.TestCase):\n    def test_tie_lex(self):\n        self.assertEqual(top_k_frequent(['b', 'a', 'b', 'c', 'a'], 2), ['a', 'b'])\n    def test_k_zero(self):\n        self.assertEqual(top_k_frequent([1, 2], 0), [])\n    def test_k_large(self):\n        self.assertEqual(top_k_frequent([2, 1, 2], 10), [2, 1])\n    def test_unhashable(self):\n        with self.assertRaises(TypeError):\n            top_k_frequent([[1], [1]], 1)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C10_adversarial_edge_08",
+    "category": "C10_adversarial_edge",
+    "title": "find_cycles_directed unique simple cycles",
+    "prompt": "Viết hàm find_cycles_directed(graph) -> list[list]. graph là dict ánh xạ node -> iterable các node kề (có hướng). Trả về tất cả chu trình đơn (simple cycle) độc nhất, mỗi chu trình là list các node theo thứ tự đi, không lặp node đầu ở cuối. Mỗi chu trình chỉ xuất hiện một lần dưới dạng chuẩn hóa: xoay vòng để node nhỏ nhất (theo thứ tự so sánh <) đứng đầu. Kết quả sắp xếp tăng dần theo list. Node không có trong graph coi như không có cạnh ra. Không dùng eval/exec. Ví dụ: find_cycles_directed({'a': ['b'], 'b': ['a']}) == [['a', 'b']].",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import find_cycles_directed\n\nclass T(unittest.TestCase):\n    def test_two_cycle(self):\n        self.assertEqual(find_cycles_directed({'a': ['b'], 'b': ['a']}), [['a', 'b']])\n    def test_multiple(self):\n        g = {'a': ['b'], 'b': ['c', 'a'], 'c': ['a']}\n        self.assertEqual(find_cycles_directed(g), [['a', 'b'], ['a', 'b', 'c'], ['a', 'c']])\n    def test_acyclic(self):\n        self.assertEqual(find_cycles_directed({'a': ['b'], 'b': []}), [])\n    def test_self_loop(self):\n        self.assertEqual(find_cycles_directed({'a': ['a']}), [['a']])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C10_adversarial_edge_09",
+    "category": "C10_adversarial_edge",
+    "title": "validate_schema type/required/min/max/enum",
+    "prompt": "Viết hàm validate_schema(obj, schema) -> list[str]. schema là dict mô tả: {'type': 'object'|'array'|'string'|'integer'|'number'|'boolean'|'null', 'required': list[str] (chỉ cho object), 'properties': dict[str, schema] (chỉ cho object), 'items': schema (chỉ cho array), 'min': number, 'max': number, 'enum': list}. Trả về list thông báo lỗi (rỗng nếu hợp lệ). Kiểm tra: type (integer là int và không phải bool; number là int/float không phải bool), required (key thiếu trong object), properties (đệ quy), items (đệ quy từng phần tử), min/max (cho số: giá trị; cho string/array: độ dài), enum (giá trị phải có trong enum). Không dùng eval/exec.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import validate_schema\n\nclass T(unittest.TestCase):\n    def test_valid(self):\n        s = {'type': 'object', 'required': ['a'], 'properties': {'a': {'type': 'integer', 'min': 1}}}\n        self.assertEqual(validate_schema({'a': 2}, s), [])\n    def test_missing_required(self):\n        s = {'type': 'object', 'required': ['a']}\n        self.assertEqual(len(validate_schema({}, s)), 1)\n    def test_type_and_range(self):\n        s = {'type': 'integer', 'min': 1, 'max': 5}\n        self.assertEqual(len(validate_schema(True, s)), 1)\n        self.assertEqual(len(validate_schema(9, s)), 1)\n    def test_enum_and_array(self):\n        s = {'type': 'array', 'items': {'type': 'string', 'enum': ['x', 'y']}}\n        self.assertEqual(len(validate_schema(['x', 'z'], s)), 1)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C10_adversarial_edge_10",
+    "category": "C10_adversarial_edge",
+    "title": "idempotent_merge_ranges",
+    "prompt": "Viết hàm idempotent_merge_ranges(ranges) -> list[tuple[int, int]]. ranges là iterable các tuple (start, end) với start <= end (có thể âm, trùng, rỗng, không sắp xếp). Gộp các khoảng chồng lấn hoặc kề nhau (end + 1 >= next_start) thành các khoảng rời rạc, sắp xếp tăng dần theo start. Nếu start > end raise ValueError. Nếu ranges rỗng trả về []. Hàm idempotent: gọi lại trên kết quả cho kết quả giống hệt. Không dùng eval/exec. Ví dụ: idempotent_merge_ranges([(5, 7), (-2, 0), (1, 3), (6, 8)]) == [(-2, 3), (5, 8)].",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import idempotent_merge_ranges\n\nclass T(unittest.TestCase):\n    def test_merge_unsorted(self):\n        self.assertEqual(idempotent_merge_ranges([(5, 7), (-2, 0), (1, 3), (6, 8)]), [(-2, 3), (5, 8)])\n    def test_idempotent(self):\n        r = idempotent_merge_ranges([(1, 2), (2, 3), (10, 10)])\n        self.assertEqual(idempotent_merge_ranges(r), r)\n    def test_empty(self):\n        self.assertEqual(idempotent_merge_ranges([]), [])\n    def test_invalid(self):\n        with self.assertRaises(ValueError):\n            idempotent_merge_ranges([(3, 1)])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  }
+]

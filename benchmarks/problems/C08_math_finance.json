@@ -1,0 +1,112 @@
+[
+  {
+    "id": "C08_math_finance_01",
+    "category": "C08_math_finance",
+    "title": "Invoice total with discount and VAT",
+    "prompt": "Implement `invoice_total(items, discount_pct, vat_pct)` in `sol.py`. `items` is a list of tuples `(name: str, qty: int, unit_price: Decimal | int | str)`. `discount_pct` and `vat_pct` are `Decimal | int | str` percentages (e.g. 10 means 10%). Convert all monetary values to `Decimal` via `Decimal(str(x))`. Compute subtotal = sum(qty * unit_price). Apply discount: discounted = subtotal * (1 - discount_pct/100). Apply VAT: total = discounted * (1 + vat_pct/100). Round the final total to 2 decimal places using `ROUND_HALF_UP` and return a `Decimal` quantized to `Decimal('0.01')`. Raise `ValueError` if any qty < 0, any unit_price < 0, discount_pct < 0 or > 100, or vat_pct < 0. Empty items list returns `Decimal('0.00')`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom decimal import Decimal\nfrom sol import invoice_total\n\nclass TestInvoiceTotal(unittest.TestCase):\n    def test_basic(self):\n        items = [('A', 2, Decimal('10.00')), ('B', 1, Decimal('5.50'))]\n        self.assertEqual(invoice_total(items, 0, 0), Decimal('25.50'))\n\n    def test_discount_and_vat(self):\n        items = [('A', 1, Decimal('100.00'))]\n        self.assertEqual(invoice_total(items, 10, 20), Decimal('108.00'))\n\n    def test_round_half_up(self):\n        items = [('A', 1, Decimal('0.005'))]\n        self.assertEqual(invoice_total(items, 0, 0), Decimal('0.01'))\n\n    def test_empty(self):\n        self.assertEqual(invoice_total([], 5, 10), Decimal('0.00'))\n\n    def test_invalid_discount(self):\n        with self.assertRaises(ValueError):\n            invoice_total([('A', 1, Decimal('1'))], 101, 0)\n\n    def test_negative_qty(self):\n        with self.assertRaises(ValueError):\n            invoice_total([('A', -1, Decimal('1'))], 0, 0)\n"
+  },
+  {
+    "id": "C08_math_finance_02",
+    "category": "C08_math_finance",
+    "title": "Compound interest with Decimal",
+    "prompt": "Implement `compound_interest(principal, rate, n_per_year, years)` in `sol.py`. `principal` is `Decimal | int | str` (must be >= 0), `rate` is annual interest rate as `Decimal | int | str` (e.g. 0.05 for 5%), `n_per_year` is positive `int`, `years` is `Decimal | int | str` (>= 0). Convert to `Decimal` via `Decimal(str(x))`. Compute A = P * (1 + r/n)^(n*t) using `Decimal` exponentiation. For non-integer exponent, use `Decimal.ln()`/`Decimal.exp()`: `(1 + r/n) ** (n*t)` where exponent is Decimal; if exponent is integral use `**`. Return the final amount as `Decimal` rounded to 2 decimal places with `ROUND_HALF_UP`. Raise `ValueError` if principal < 0, rate < 0, n_per_year <= 0, or years < 0.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom decimal import Decimal\nfrom sol import compound_interest\n\nclass TestCompoundInterest(unittest.TestCase):\n    def test_simple(self):\n        self.assertEqual(compound_interest(Decimal('1000'), Decimal('0.10'), 1, 1), Decimal('1100.00'))\n\n    def test_monthly(self):\n        r = compound_interest(Decimal('1000'), Decimal('0.12'), 12, 1)\n        self.assertEqual(r, Decimal('1126.83'))\n\n    def test_zero_rate(self):\n        self.assertEqual(compound_interest(Decimal('500'), Decimal('0'), 4, 3), Decimal('500.00'))\n\n    def test_zero_years(self):\n        self.assertEqual(compound_interest(Decimal('500'), Decimal('0.05'), 2, 0), Decimal('500.00'))\n\n    def test_invalid_n(self):\n        with self.assertRaises(ValueError):\n            compound_interest(Decimal('100'), Decimal('0.05'), 0, 1)\n\n    def test_negative_principal(self):\n        with self.assertRaises(ValueError):\n            compound_interest(Decimal('-1'), Decimal('0.05'), 1, 1)\n"
+  },
+  {
+    "id": "C08_math_finance_03",
+    "category": "C08_math_finance",
+    "title": "Amortization schedule",
+    "prompt": "Implement `amortization_schedule(principal, annual_rate, months)` in `sol.py`. `principal` is `Decimal | int | str` (> 0), `annual_rate` is `Decimal | int | str` (>= 0, annual nominal rate e.g. 0.06), `months` is positive `int`. Convert to `Decimal` via `Decimal(str(x))`. Monthly rate r = annual_rate / 12. Monthly payment M = P * r / (1 - (1+r)^(-months)) if r > 0 else P / months. Return a list of dicts, one per month, each with keys `month` (int, 1-based), `payment` (Decimal rounded 2dp ROUND_HALF_UP), `interest` (Decimal 2dp), `principal` (Decimal 2dp), `balance` (Decimal 2dp). The final month's principal portion must be adjusted so the ending balance is exactly `Decimal('0.00')` and the sum of all principal portions equals the original principal. Raise `ValueError` if principal <= 0, annual_rate < 0, or months <= 0.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom decimal import Decimal\nfrom sol import amortization_schedule\n\nclass TestAmortization(unittest.TestCase):\n    def test_length(self):\n        s = amortization_schedule(Decimal('1000'), Decimal('0.12'), 12)\n        self.assertEqual(len(s), 12)\n\n    def test_sum_principal(self):\n        s = amortization_schedule(Decimal('1000'), Decimal('0.12'), 12)\n        total = sum(row['principal'] for row in s)\n        self.assertEqual(total, Decimal('1000.00'))\n\n    def test_final_balance_zero(self):\n        s = amortization_schedule(Decimal('5000'), Decimal('0.06'), 24)\n        self.assertEqual(s[-1]['balance'], Decimal('0.00'))\n\n    def test_zero_rate(self):\n        s = amortization_schedule(Decimal('1200'), Decimal('0'), 12)\n        self.assertEqual(s[0]['payment'], Decimal('100.00'))\n        self.assertEqual(s[-1]['balance'], Decimal('0.00'))\n\n    def test_invalid(self):\n        with self.assertRaises(ValueError):\n            amortization_schedule(Decimal('0'), Decimal('0.05'), 12)\n        with self.assertRaises(ValueError):\n            amortization_schedule(Decimal('100'), Decimal('0.05'), 0)\n"
+  },
+  {
+    "id": "C08_math_finance_04",
+    "category": "C08_math_finance",
+    "title": "Progressive tax calculation",
+    "prompt": "Implement `progressive_tax(income, brackets)` in `sol.py`. `income` is `Decimal | int | str` (>= 0). `brackets` is a list of tuples `(upper_bound: Decimal | int | str | None, rate: Decimal | int | str)` sorted ascending by upper_bound, where `None` means infinity for the last bracket. `rate` is a fraction (e.g. 0.1 for 10%). Convert to `Decimal` via `Decimal(str(x))`. For each bracket, tax the portion of income between the previous upper bound and the current upper bound at that bracket's rate. Return total tax as `Decimal` rounded to 2 decimal places with `ROUND_HALF_UP`. Raise `ValueError` if income < 0, brackets is empty, any rate < 0 or > 1, or upper bounds are not strictly ascending (ignoring the final None).",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom decimal import Decimal\nfrom sol import progressive_tax\n\nclass TestProgressiveTax(unittest.TestCase):\n    def test_single_bracket(self):\n        b = [(None, Decimal('0.1'))]\n        self.assertEqual(progressive_tax(Decimal('1000'), b), Decimal('100.00'))\n\n    def test_two_brackets(self):\n        b = [(Decimal('1000'), Decimal('0.1')), (None, Decimal('0.2'))]\n        self.assertEqual(progressive_tax(Decimal('2000'), b), Decimal('300.00'))\n\n    def test_below_first(self):\n        b = [(Decimal('1000'), Decimal('0.1')), (None, Decimal('0.2'))]\n        self.assertEqual(progressive_tax(Decimal('500'), b), Decimal('50.00'))\n\n    def test_zero_income(self):\n        b = [(None, Decimal('0.1'))]\n        self.assertEqual(progressive_tax(Decimal('0'), b), Decimal('0.00'))\n\n    def test_invalid_brackets(self):\n        with self.assertRaises(ValueError):\n            progressive_tax(Decimal('100'), [])\n        with self.assertRaises(ValueError):\n            progressive_tax(Decimal('100'), [(Decimal('500'), Decimal('0.1')), (Decimal('400'), Decimal('0.2'))])\n\n    def test_negative_income(self):\n        with self.assertRaises(ValueError):\n            progressive_tax(Decimal('-1'), [(None, Decimal('0.1'))])\n"
+  },
+  {
+    "id": "C08_math_finance_05",
+    "category": "C08_math_finance",
+    "title": "Statistics summary",
+    "prompt": "Implement `stats_summary(nums)` in `sol.py`. `nums` is a non-empty list of `int | float | Decimal`. Return a dict with keys: `mean` (float), `median` (float), `variance` (population variance, float), `min` (float), `max` (float). Use `Decimal` internally for precision then convert to float. Median for even length is average of two middle values. Raise `ValueError` if `nums` is empty.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import stats_summary\n\nclass TestStatsSummary(unittest.TestCase):\n    def test_basic(self):\n        r = stats_summary([1, 2, 3, 4])\n        self.assertAlmostEqual(r['mean'], 2.5)\n        self.assertAlmostEqual(r['median'], 2.5)\n        self.assertAlmostEqual(r['variance'], 1.25)\n        self.assertEqual(r['min'], 1.0)\n        self.assertEqual(r['max'], 4.0)\n\n    def test_odd_median(self):\n        r = stats_summary([5, 1, 3])\n        self.assertAlmostEqual(r['median'], 3.0)\n\n    def test_single(self):\n        r = stats_summary([7])\n        self.assertAlmostEqual(r['mean'], 7.0)\n        self.assertAlmostEqual(r['variance'], 0.0)\n\n    def test_empty_raises(self):\n        with self.assertRaises(ValueError):\n            stats_summary([])\n\n    def test_floats(self):\n        r = stats_summary([1.5, 2.5])\n        self.assertAlmostEqual(r['mean'], 2.0)\n"
+  },
+  {
+    "id": "C08_math_finance_06",
+    "category": "C08_math_finance",
+    "title": "Percentile with linear interpolation",
+    "prompt": "Implement `percentile(nums, p)` in `sol.py`. `nums` is a non-empty list of `int | float | Decimal`, `p` is a number in [0, 100]. Sort `nums` ascending. Compute rank = (p/100) * (n - 1). Let lo = floor(rank), hi = ceil(rank). If lo == hi return float(sorted_nums[lo]). Otherwise linearly interpolate: value = sorted_nums[lo] + (rank - lo) * (sorted_nums[hi] - sorted_nums[lo]). Return float. Raise `ValueError` if `nums` is empty or `p` < 0 or `p` > 100.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import percentile\n\nclass TestPercentile(unittest.TestCase):\n    def test_median(self):\n        self.assertAlmostEqual(percentile([1, 2, 3, 4], 50), 2.5)\n\n    def test_min_max(self):\n        self.assertEqual(percentile([10, 20, 30], 0), 10.0)\n        self.assertEqual(percentile([10, 20, 30], 100), 30.0)\n\n    def test_interpolation(self):\n        self.assertAlmostEqual(percentile([1, 2, 3, 4, 5], 25), 2.0)\n\n    def test_single(self):\n        self.assertEqual(percentile([42], 75), 42.0)\n\n    def test_invalid_p(self):\n        with self.assertRaises(ValueError):\n            percentile([1, 2], 101)\n        with self.assertRaises(ValueError):\n            percentile([1, 2], -1)\n\n    def test_empty(self):\n        with self.assertRaises(ValueError):\n            percentile([], 50)\n"
+  },
+  {
+    "id": "C08_math_finance_07",
+    "category": "C08_math_finance",
+    "title": "Matrix multiplication",
+    "prompt": "Implement `matrix_mul(A, B)` in `sol.py`. `A` and `B` are lists of lists of numbers (`int | float | Decimal`). Validate that `A` is non-empty, all rows of `A` have equal length, `B` is non-empty, all rows of `B` have equal length, and `len(A[0]) == len(B)`. Raise `ValueError` on any dimension mismatch or empty matrix. Return the product matrix as list of lists of `Decimal` (convert inputs via `Decimal(str(x))`).",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom decimal import Decimal\nfrom sol import matrix_mul\n\nclass TestMatrixMul(unittest.TestCase):\n    def test_2x2(self):\n        A = [[1, 2], [3, 4]]\n        B = [[5, 6], [7, 8]]\n        self.assertEqual(matrix_mul(A, B), [[Decimal('19'), Decimal('22')], [Decimal('43'), Decimal('50')]])\n\n    def test_rectangular(self):\n        A = [[1, 2, 3]]\n        B = [[1], [2], [3]]\n        self.assertEqual(matrix_mul(A, B), [[Decimal('14')]])\n\n    def test_identity(self):\n        A = [[1, 0], [0, 1]]\n        B = [[2, 3], [4, 5]]\n        self.assertEqual(matrix_mul(A, B), [[Decimal('2'), Decimal('3')], [Decimal('4'), Decimal('5')]])\n\n    def test_mismatch(self):\n        with self.assertRaises(ValueError):\n            matrix_mul([[1, 2]], [[1, 2]])\n\n    def test_empty(self):\n        with self.assertRaises(ValueError):\n            matrix_mul([], [[1]])\n"
+  },
+  {
+    "id": "C08_math_finance_08",
+    "category": "C08_math_finance",
+    "title": "Base62 encode and decode",
+    "prompt": "Implement `base62_encode(n)` and `base62_decode(s)` in `sol.py`. Alphabet is `'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'`. `base62_encode(n: int) -> str`: `n` must be `int` >= 0; 0 encodes to `'0'`. Raise `ValueError` if `n < 0` or not an int. `base62_decode(s: str) -> int`: `s` must be non-empty string of valid alphabet chars; raise `ValueError` if empty or contains invalid characters. Round-trip must hold for all non-negative ints.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import base62_encode, base62_decode\n\nclass TestBase62(unittest.TestCase):\n    def test_zero(self):\n        self.assertEqual(base62_encode(0), '0')\n        self.assertEqual(base62_decode('0'), 0)\n\n    def test_small(self):\n        self.assertEqual(base62_encode(61), 'z')\n        self.assertEqual(base62_decode('z'), 61)\n\n    def test_roundtrip(self):\n        for n in [1, 62, 3843, 123456789]:\n            self.assertEqual(base62_decode(base62_encode(n)), n)\n\n    def test_negative_raises(self):\n        with self.assertRaises(ValueError):\n            base62_encode(-1)\n\n    def test_invalid_decode(self):\n        with self.assertRaises(ValueError):\n            base62_decode('')\n        with self.assertRaises(ValueError):\n            base62_decode('a!')\n"
+  },
+  {
+    "id": "C08_math_finance_09",
+    "category": "C08_math_finance",
+    "title": "Roman numeral conversion",
+    "prompt": "Implement `roman_to_int(s)` and `int_to_roman(n)` in `sol.py`. `roman_to_int(s: str) -> int`: parse a valid Roman numeral (uppercase, standard subtractive notation) and return its integer value. Raise `ValueError` if `s` is empty, contains invalid characters, or is not a valid canonical Roman numeral (e.g. 'IIII', 'VV', 'IC'). `int_to_roman(n: int) -> str`: convert integer 1..3999 to canonical Roman numeral. Raise `ValueError` if `n < 1` or `n > 3999` or not an int. Round-trip must hold for all 1..3999.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import roman_to_int, int_to_roman\n\nclass TestRoman(unittest.TestCase):\n    def test_basic(self):\n        self.assertEqual(roman_to_int('XIV'), 14)\n        self.assertEqual(int_to_roman(14), 'XIV')\n\n    def test_limits(self):\n        self.assertEqual(int_to_roman(1), 'I')\n        self.assertEqual(int_to_roman(3999), 'MMMCMXCIX')\n        self.assertEqual(roman_to_int('MMMCMXCIX'), 3999)\n\n    def test_roundtrip(self):\n        for n in [1, 4, 9, 40, 90, 400, 1994, 2024, 3999]:\n            self.assertEqual(roman_to_int(int_to_roman(n)), n)\n\n    def test_invalid_roman(self):\n        with self.assertRaises(ValueError):\n            roman_to_int('IIII')\n        with self.assertRaises(ValueError):\n            roman_to_int('')\n        with self.assertRaises(ValueError):\n            roman_to_int('ABC')\n\n    def test_invalid_int(self):\n        with self.assertRaises(ValueError):\n            int_to_roman(0)\n        with self.assertRaises(ValueError):\n            int_to_roman(4000)\n"
+  },
+  {
+    "id": "C08_math_finance_10",
+    "category": "C08_math_finance",
+    "title": "Simplify fraction",
+    "prompt": "Implement `simplify_fraction(num, den)` in `sol.py`. `num` and `den` are `int`. Reduce the fraction to lowest terms using `math.gcd`. Normalize sign so the denominator is always positive: if `den < 0`, negate both. Return a tuple `(numerator: int, denominator: int)`. If `num == 0`, return `(0, 1)`. Raise `ValueError` if `den == 0`. Raise `TypeError` if `num` or `den` is not an `int` (bool is not accepted).",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import simplify_fraction\n\nclass TestSimplifyFraction(unittest.TestCase):\n    def test_basic(self):\n        self.assertEqual(simplify_fraction(6, 8), (3, 4))\n\n    def test_negative_den(self):\n        self.assertEqual(simplify_fraction(6, -8), (-3, 4))\n\n    def test_negative_num(self):\n        self.assertEqual(simplify_fraction(-6, 8), (-3, 4))\n\n    def test_zero_num(self):\n        self.assertEqual(simplify_fraction(0, 5), (0, 1))\n\n    def test_zero_den_raises(self):\n        with self.assertRaises(ValueError):\n            simplify_fraction(1, 0)\n\n    def test_type_error(self):\n        with self.assertRaises(TypeError):\n            simplify_fraction(1.5, 2)\n        with self.assertRaises(TypeError):\n            simplify_fraction(True, 2)\n"
+  }
+]

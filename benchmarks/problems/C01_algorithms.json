@@ -1,0 +1,112 @@
+[
+  {
+    "id": "C01_algorithms_01",
+    "category": "C01_algorithms",
+    "title": "Dijkstra shortest path",
+    "prompt": "Viết hàm `dijkstra(graph: dict[int, list[tuple[int, int]]], start: int, end: int) -> tuple[float, list[int]]` trong `sol.py`. `graph` ánh xạ node -> danh sách cạnh `(neighbor, weight)` với weight là số nguyên không âm. Trả về `(dist, path)` trong đó `dist` là tổng trọng số ngắn nhất từ `start` đến `end` (int nếu tìm thấy, `float('inf')` nếu không) và `path` là danh sách node từ `start` đến `end` theo thứ tự đi. Nếu `start == end` trả `(0, [start])`. Nếu không có đường đi trả `(float('inf'), [])`. Nếu `start` hoặc `end` không có trong `graph` trả `(float('inf'), [])`. Nếu có nhiều đường cùng độ dài, trả về đường bất kỳ. Không dùng thư viện ngoài stdlib.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import dijkstra\n\nclass TestDijkstra(unittest.TestCase):\n    def test_simple(self):\n        g = {1: [(2, 1), (3, 4)], 2: [(3, 2)], 3: []}\n        d, p = dijkstra(g, 1, 3)\n        self.assertEqual(d, 3)\n        self.assertEqual(p, [1, 2, 3])\n\n    def test_same_node(self):\n        g = {1: []}\n        self.assertEqual(dijkstra(g, 1, 1), (0, [1]))\n\n    def test_unreachable(self):\n        g = {1: [(2, 1)], 2: [], 3: []}\n        d, p = dijkstra(g, 1, 3)\n        self.assertEqual(d, float('inf'))\n        self.assertEqual(p, [])\n\n    def test_missing_node(self):\n        g = {1: [(2, 1)], 2: []}\n        self.assertEqual(dijkstra(g, 1, 99), (float('inf'), []))\n\n    def test_cycle(self):\n        g = {1: [(2, 2)], 2: [(3, 2)], 3: [(1, 1)]}\n        d, p = dijkstra(g, 1, 3)\n        self.assertEqual(d, 4)\n        self.assertEqual(p, [1, 2, 3])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C01_algorithms_02",
+    "category": "C01_algorithms",
+    "title": "Merge overlapping intervals",
+    "prompt": "Viết hàm `merge_intervals(intervals: list[tuple[int, int]]) -> tuple[list[tuple[int, int]], int]` trong `sol.py`. Mỗi interval là `(start, end)` với `start <= end`. Hàm gộp các interval chồng lấn hoặc chạm nhau (khi `next_start <= current_end`) thành các interval rời nhau, sắp xếp tăng dần theo `start`. Trả về `(merged, total_length)` trong đó `merged` là danh sách tuple đã gộp và `total_length` là tổng độ dài `sum(end - start)` của các interval sau khi gộp. Nếu `intervals` rỗng trả `([], 0)`. Nếu `start > end` trong bất kỳ interval nào raise `ValueError`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import merge_intervals\n\nclass TestMergeIntervals(unittest.TestCase):\n    def test_basic(self):\n        res, total = merge_intervals([(1, 3), (2, 6), (8, 10), (15, 18)])\n        self.assertEqual(res, [(1, 6), (8, 10), (15, 18)])\n        self.assertEqual(total, 5 + 2 + 3)\n\n    def test_empty(self):\n        self.assertEqual(merge_intervals([]), ([], 0))\n\n    def test_touching(self):\n        res, total = merge_intervals([(1, 2), (2, 3)])\n        self.assertEqual(res, [(1, 3)])\n        self.assertEqual(total, 2)\n\n    def test_unsorted(self):\n        res, total = merge_intervals([(5, 7), (1, 2), (2, 5)])\n        self.assertEqual(res, [(1, 7)])\n        self.assertEqual(total, 6)\n\n    def test_invalid(self):\n        with self.assertRaises(ValueError):\n            merge_intervals([(5, 2)])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C01_algorithms_03",
+    "category": "C01_algorithms",
+    "title": "Kahn topological sort",
+    "prompt": "Viết hàm `topological_sort(n: int, edges: list[tuple[int, int]]) -> list[int]` trong `sol.py`. Có `n` node đánh số `0..n-1`, mỗi cạnh `(u, v)` nghĩa là `u` phải đứng trước `v`. Dùng thuật toán Kahn (BFS với indegree). Trả về danh sách thứ tự topo hợp lệ (nếu nhiều thứ tự, trả về bất kỳ). Nếu đồ thị có chu trình (không thể sắp xếp đủ `n` node) raise `ValueError`. Nếu `n < 0` raise `ValueError`. Nếu cạnh có node ngoài `[0, n-1]` raise `ValueError`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import topological_sort\n\nclass TestTopoSort(unittest.TestCase):\n    def test_dag(self):\n        order = topological_sort(4, [(0, 1), (0, 2), (1, 3), (2, 3)])\n        self.assertEqual(len(order), 4)\n        self.assertLess(order.index(0), order.index(1))\n        self.assertLess(order.index(0), order.index(2))\n        self.assertLess(order.index(1), order.index(3))\n        self.assertLess(order.index(2), order.index(3))\n\n    def test_cycle(self):\n        with self.assertRaises(ValueError):\n            topological_sort(3, [(0, 1), (1, 2), (2, 0)])\n\n    def test_empty(self):\n        self.assertEqual(topological_sort(0, []), [])\n\n    def test_negative_n(self):\n        with self.assertRaises(ValueError):\n            topological_sort(-1, [])\n\n    def test_invalid_edge(self):\n        with self.assertRaises(ValueError):\n            topological_sort(2, [(0, 5)])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C01_algorithms_04",
+    "category": "C01_algorithms",
+    "title": "LRU Cache O(1)",
+    "prompt": "Viết class `LRUCache` trong `sol.py` với `__init__(self, capacity: int)`. Nếu `capacity <= 0` raise `ValueError`. Cung cấp `get(self, key: int) -> int`: trả về value nếu key tồn tại và đánh dấu là vừa dùng, ngược lại trả `-1`. Cung cấp `put(self, key: int, value: int) -> None`: thêm/cập nhật key; nếu vượt capacity thì loại bỏ key ít được dùng nhất (LRU). Cả `get` và `put` phải đạt O(1) trung bình (dùng `collections.OrderedDict` hoặc dict + doubly linked list).",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import LRUCache\n\nclass TestLRUCache(unittest.TestCase):\n    def test_basic(self):\n        c = LRUCache(2)\n        c.put(1, 1)\n        c.put(2, 2)\n        self.assertEqual(c.get(1), 1)\n        c.put(3, 3)\n        self.assertEqual(c.get(2), -1)\n        self.assertEqual(c.get(3), 3)\n\n    def test_update(self):\n        c = LRUCache(2)\n        c.put(1, 1)\n        c.put(1, 10)\n        self.assertEqual(c.get(1), 10)\n\n    def test_invalid_capacity(self):\n        with self.assertRaises(ValueError):\n            LRUCache(0)\n        with self.assertRaises(ValueError):\n            LRUCache(-5)\n\n    def test_eviction_order(self):\n        c = LRUCache(2)\n        c.put(1, 1)\n        c.put(2, 2)\n        c.get(1)\n        c.put(3, 3)\n        self.assertEqual(c.get(2), -1)\n        self.assertEqual(c.get(1), 1)\n\n    def test_missing(self):\n        c = LRUCache(1)\n        self.assertEqual(c.get(99), -1)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C01_algorithms_05",
+    "category": "C01_algorithms",
+    "title": "Union-Find (DSU)",
+    "prompt": "Viết class `UnionFind` trong `sol.py` với `__init__(self, n: int)`. Nếu `n < 0` raise `ValueError`. Các node đánh số `0..n-1`. Cung cấp: `find(self, x: int) -> int` trả về root của `x` (có path compression; nếu `x` ngoài `[0, n-1]` raise `ValueError`); `union(self, a: int, b: int) -> bool` gộp 2 tập hợp (union by rank/size), trả `True` nếu đã gộp (khác root), `False` nếu đã cùng tập; `connected(self, a: int, b: int) -> bool` trả `True` nếu cùng tập; `count(self) -> int` trả số tập hợp hiện tại. `union`/`connected` với node ngoài phạm vi raise `ValueError`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import UnionFind\n\nclass TestUnionFind(unittest.TestCase):\n    def test_union_and_connected(self):\n        uf = UnionFind(5)\n        self.assertTrue(uf.union(0, 1))\n        self.assertTrue(uf.connected(0, 1))\n        self.assertFalse(uf.connected(0, 2))\n        self.assertFalse(uf.union(0, 1))\n\n    def test_count(self):\n        uf = UnionFind(4)\n        self.assertEqual(uf.count(), 4)\n        uf.union(0, 1)\n        self.assertEqual(uf.count(), 3)\n        uf.union(2, 3)\n        uf.union(1, 2)\n        self.assertEqual(uf.count(), 1)\n\n    def test_find_root(self):\n        uf = UnionFind(3)\n        uf.union(0, 1)\n        uf.union(1, 2)\n        self.assertEqual(uf.find(0), uf.find(2))\n\n    def test_invalid_n(self):\n        with self.assertRaises(ValueError):\n            UnionFind(-1)\n\n    def test_out_of_range(self):\n        uf = UnionFind(2)\n        with self.assertRaises(ValueError):\n            uf.find(5)\n        with self.assertRaises(ValueError):\n            uf.union(0, 9)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C01_algorithms_06",
+    "category": "C01_algorithms",
+    "title": "Trie with autocomplete",
+    "prompt": "Viết class `Trie` trong `sol.py` với `__init__(self)`. Cung cấp: `insert(self, word: str) -> None` thêm từ (chuỗi rỗng bỏ qua); `search(self, word: str) -> bool` trả `True` nếu từ tồn tại chính xác; `starts_with(self, prefix: str) -> bool` trả `True` nếu có ít nhất một từ bắt đầu bằng `prefix`; `autocomplete(self, prefix: str, limit: int = 10) -> list[str]` trả danh sách tối đa `limit` từ bắt đầu bằng `prefix`, sắp xếp theo thứ tự từ điển tăng dần. Nếu `limit <= 0` trả `[]`. Nếu `prefix` rỗng, trả các từ theo thứ tự từ điển (tối đa `limit`).",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import Trie\n\nclass TestTrie(unittest.TestCase):\n    def test_insert_search(self):\n        t = Trie()\n        t.insert('apple')\n        self.assertTrue(t.search('apple'))\n        self.assertFalse(t.search('app'))\n        self.assertTrue(t.starts_with('app'))\n\n    def test_autocomplete(self):\n        t = Trie()\n        for w in ['car', 'cart', 'cat', 'dog']:\n            t.insert(w)\n        self.assertEqual(t.autocomplete('ca'), ['car', 'cart', 'cat'])\n        self.assertEqual(t.autocomplete('ca', 2), ['car', 'cart'])\n\n    def test_empty_prefix(self):\n        t = Trie()\n        for w in ['b', 'a', 'c']:\n            t.insert(w)\n        self.assertEqual(t.autocomplete(''), ['a', 'b', 'c'])\n\n    def test_limit_zero(self):\n        t = Trie()\n        t.insert('x')\n        self.assertEqual(t.autocomplete('x', 0), [])\n\n    def test_missing_prefix(self):\n        t = Trie()\n        t.insert('hello')\n        self.assertFalse(t.starts_with('z'))\n        self.assertEqual(t.autocomplete('z'), [])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C01_algorithms_07",
+    "category": "C01_algorithms",
+    "title": "Longest increasing subsequence",
+    "prompt": "Viết hàm `lis(nums: list[int]) -> tuple[int, list[int]]` trong `sol.py`. Trả về `(length, sequence)` trong đó `length` là độ dài dãy con tăng ngặt dài nhất và `sequence` là một dãy con tăng ngặt thực tế có độ dài đó (giữ nguyên thứ tự trong `nums`). Nếu `nums` rỗng trả `(0, [])`. Nếu có nhiều dãy cùng độ dài, trả về một dãy bất kỳ. Yêu cầu độ phức tạp O(n log n) cho độ dài (dùng binary search).",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import lis\n\nclass TestLIS(unittest.TestCase):\n    def test_basic(self):\n        length, seq = lis([10, 9, 2, 5, 3, 7, 101, 18])\n        self.assertEqual(length, 4)\n        self.assertEqual(len(seq), 4)\n        self.assertTrue(all(seq[i] < seq[i+1] for i in range(len(seq)-1)))\n\n    def test_empty(self):\n        self.assertEqual(lis([]), (0, []))\n\n    def test_single(self):\n        self.assertEqual(lis([5]), (1, [5]))\n\n    def test_decreasing(self):\n        length, seq = lis([5, 4, 3, 2, 1])\n        self.assertEqual(length, 1)\n        self.assertEqual(len(seq), 1)\n\n    def test_duplicates(self):\n        length, seq = lis([1, 1, 1, 1])\n        self.assertEqual(length, 1)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C01_algorithms_08",
+    "category": "C01_algorithms",
+    "title": "Edit distance (Levenshtein)",
+    "prompt": "Viết hàm `edit_distance(a: str, b: str) -> int` trong `sol.py` tính khoảng cách Levenshtein giữa hai chuỗi `a` và `b` (số phép chèn, xóa, thay thế tối thiểu để biến `a` thành `b`). Nếu `a == b` trả `0`. Nếu một chuỗi rỗng trả độ dài chuỗi còn lại. Dùng dynamic programming O(len(a)*len(b)) thời gian, O(min(len(a), len(b))) bộ nhớ.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import edit_distance\n\nclass TestEditDistance(unittest.TestCase):\n    def test_equal(self):\n        self.assertEqual(edit_distance('abc', 'abc'), 0)\n\n    def test_empty(self):\n        self.assertEqual(edit_distance('', 'abc'), 3)\n        self.assertEqual(edit_distance('abc', ''), 3)\n\n    def test_substitution(self):\n        self.assertEqual(edit_distance('kitten', 'sitting'), 3)\n\n    def test_insert_delete(self):\n        self.assertEqual(edit_distance('abc', 'ac'), 1)\n        self.assertEqual(edit_distance('ac', 'abc'), 1)\n\n    def test_both_empty(self):\n        self.assertEqual(edit_distance('', ''), 0)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C01_algorithms_09",
+    "category": "C01_algorithms",
+    "title": "Coin change min coins",
+    "prompt": "Viết hàm `coin_change(coins: list[int], amount: int) -> int` trong `sol.py`. Trả về số lượng đồng xu tối thiểu để tạo tổng `amount` từ các mệnh giá trong `coins` (mỗi mệnh giá dùng không giới hạn). Nếu không thể tạo được trả `-1`. Nếu `amount == 0` trả `0`. Nếu `amount < 0` raise `ValueError`. Nếu `coins` rỗng và `amount > 0` trả `-1`. Nếu có mệnh giá `<= 0` raise `ValueError`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import coin_change\n\nclass TestCoinChange(unittest.TestCase):\n    def test_basic(self):\n        self.assertEqual(coin_change([1, 2, 5], 11), 3)\n\n    def test_impossible(self):\n        self.assertEqual(coin_change([2], 3), -1)\n\n    def test_zero_amount(self):\n        self.assertEqual(coin_change([1, 2], 0), 0)\n\n    def test_empty_coins(self):\n        self.assertEqual(coin_change([], 5), -1)\n\n    def test_negative_amount(self):\n        with self.assertRaises(ValueError):\n            coin_change([1], -1)\n\n    def test_invalid_coin(self):\n        with self.assertRaises(ValueError):\n            coin_change([0, 1], 5)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C01_algorithms_10",
+    "category": "C01_algorithms",
+    "title": "MedianFinder with two heaps",
+    "prompt": "Viết class `MedianFinder` trong `sol.py` với `__init__(self)`. Cung cấp `add_num(self, num: int) -> None` thêm số vào cấu trúc dữ liệu và `find_median(self) -> float` trả về median hiện tại (float). Nếu chưa có số nào, `find_median` raise `ValueError`. Dùng 2 `heapq` (max-heap cho nửa nhỏ, min-heap cho nửa lớn) để đạt O(log n) cho `add_num` và O(1) cho `find_median`.",
+    "starter_files": {},
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import MedianFinder\n\nclass TestMedianFinder(unittest.TestCase):\n    def test_odd(self):\n        m = MedianFinder()\n        for x in [1, 2, 3]:\n            m.add_num(x)\n        self.assertEqual(m.find_median(), 2.0)\n\n    def test_even(self):\n        m = MedianFinder()\n        for x in [1, 2, 3, 4]:\n            m.add_num(x)\n        self.assertEqual(m.find_median(), 2.5)\n\n    def test_unsorted(self):\n        m = MedianFinder()\n        for x in [5, 1, 4, 2, 3]:\n            m.add_num(x)\n        self.assertEqual(m.find_median(), 3.0)\n\n    def test_empty(self):\n        m = MedianFinder()\n        with self.assertRaises(ValueError):\n            m.find_median()\n\n    def test_single(self):\n        m = MedianFinder()\n        m.add_num(7)\n        self.assertEqual(m.find_median(), 7.0)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  }
+]

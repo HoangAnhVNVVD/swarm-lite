@@ -1,0 +1,132 @@
+[
+  {
+    "id": "C05_bug_hunting_01",
+    "category": "C05_bug_hunting",
+    "title": "Off-by-one binary search",
+    "prompt": "Sửa hàm `binary_search(arr: list[int], target: int) -> int` trong `sol.py`. `arr` là list số nguyên đã sắp xếp tăng dần (có thể rỗng, có thể chứa phần tử trùng lặp). Hàm trả về chỉ số (int) của một phần tử bất kỳ bằng `target` trong `arr`; nếu không tìm thấy trả về `-1`. Không được dùng `list.index` hay `in` để tìm kiếm; phải dùng tìm kiếm nhị phân. Không raise exception với input hợp lệ. Code hiện tại có lỗi off-by-one khiến bỏ sót phần tử ở biên.",
+    "starter_files": {
+      "sol.py": "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if arr[mid] == target:\n            return mid\n        if arr[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n"
+    },
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import binary_search\n\nclass TestBinarySearch(unittest.TestCase):\n    def test_found_middle(self):\n        self.assertEqual(binary_search([1, 3, 5, 7, 9], 5), 2)\n\n    def test_found_first_and_last(self):\n        self.assertEqual(binary_search([1, 3, 5, 7, 9], 1), 0)\n        self.assertEqual(binary_search([1, 3, 5, 7, 9], 9), 4)\n\n    def test_single_element(self):\n        self.assertEqual(binary_search([42], 42), 0)\n        self.assertEqual(binary_search([42], 7), -1)\n\n    def test_not_found_and_empty(self):\n        self.assertEqual(binary_search([1, 3, 5], 4), -1)\n        self.assertEqual(binary_search([], 1), -1)\n\n    def test_duplicates_returns_valid_index(self):\n        arr = [1, 2, 2, 2, 3]\n        idx = binary_search(arr, 2)\n        self.assertIn(idx, (1, 2, 3))\n        self.assertEqual(arr[idx], 2)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C05_bug_hunting_02",
+    "category": "C05_bug_hunting",
+    "title": "Mutable default argument list",
+    "prompt": "Sửa hàm `append_item(item: object, items: list | None = None) -> list` trong `sol.py`. Hàm trả về một list mới gồm các phần tử của `items` (nếu `items` là None thì coi như list rỗng) nối thêm `item` ở cuối. Hàm KHÔNG được thay đổi list `items` được truyền vào (không mutate input). Mỗi lần gọi với `items=None` phải trả về list độc lập, không bị ảnh hưởng bởi các lần gọi trước. Code hiện tại dùng mutable default argument gây rò rỉ trạng thái giữa các lần gọi.",
+    "starter_files": {
+      "sol.py": "def append_item(item, items=[]):\n    items.append(item)\n    return items\n"
+    },
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import append_item\n\nclass TestAppendItem(unittest.TestCase):\n    def test_default_calls_are_independent(self):\n        self.assertEqual(append_item(1), [1])\n        self.assertEqual(append_item(2), [2])\n        self.assertEqual(append_item(3), [3])\n\n    def test_with_existing_list(self):\n        self.assertEqual(append_item(3, [1, 2]), [1, 2, 3])\n\n    def test_does_not_mutate_input(self):\n        base = [1, 2]\n        result = append_item(3, base)\n        self.assertEqual(result, [1, 2, 3])\n        self.assertEqual(base, [1, 2])\n        self.assertIsNot(result, base)\n\n    def test_none_input(self):\n        self.assertEqual(append_item('x', None), ['x'])\n\n    def test_empty_list_input(self):\n        base = []\n        result = append_item(5, base)\n        self.assertEqual(result, [5])\n        self.assertEqual(base, [])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C05_bug_hunting_03",
+    "category": "C05_bug_hunting",
+    "title": "Shallow copy bug on nested dict",
+    "prompt": "Sửa hàm `deep_merge(base: dict, override: dict) -> dict` trong `sol.py`. Hàm trả về một dict MỚI là kết quả gộp `override` đè lên `base` theo kiểu đệ quy: với mỗi key trong `override`, nếu cả `base[key]` và `override[key]` đều là dict thì gộp đệ quy; ngược lại lấy giá trị của `override`. Các key chỉ có trong `base` được giữ nguyên. Hàm KHÔNG được thay đổi `base` hay `override` (kể cả các dict lồng bên trong). Kết quả phải độc lập hoàn toàn: sửa dict lồng trong kết quả không làm thay đổi `base`/`override`. Code hiện tại dùng shallow copy nên dict lồng bị chia sẻ tham chiếu.",
+    "starter_files": {
+      "sol.py": "def deep_merge(base, override):\n    result = dict(base)\n    for key, value in override.items():\n        if key in result and isinstance(result[key], dict) and isinstance(value, dict):\n            result[key] = deep_merge(result[key], value)\n        else:\n            result[key] = value\n    return result\n"
+    },
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import deep_merge\n\nclass TestDeepMerge(unittest.TestCase):\n    def test_simple_override(self):\n        self.assertEqual(deep_merge({'a': 1}, {'a': 2, 'b': 3}), {'a': 2, 'b': 3})\n\n    def test_nested_merge(self):\n        base = {'a': {'x': 1, 'y': 2}}\n        override = {'a': {'y': 20, 'z': 30}}\n        self.assertEqual(deep_merge(base, override), {'a': {'x': 1, 'y': 20, 'z': 30}})\n\n    def test_inputs_not_mutated(self):\n        base = {'a': {'x': 1}}\n        override = {'a': {'y': 2}}\n        result = deep_merge(base, override)\n        result['a']['x'] = 999\n        self.assertEqual(base, {'a': {'x': 1}})\n        self.assertEqual(override, {'a': {'y': 2}})\n\n    def test_result_nested_independent(self):\n        base = {'a': {'x': 1}}\n        result = deep_merge(base, {})\n        result['a']['x'] = 5\n        self.assertEqual(base['a']['x'], 1)\n\n    def test_deep_nesting(self):\n        base = {'a': {'b': {'c': 1}}}\n        override = {'a': {'b': {'d': 2}}}\n        self.assertEqual(deep_merge(base, override), {'a': {'b': {'c': 1, 'd': 2}}})\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C05_bug_hunting_04",
+    "category": "C05_bug_hunting",
+    "title": "Mutating dict while iterating",
+    "prompt": "Sửa hàm `remove_negatives(data: dict[str, int]) -> dict[str, int]` trong `sol.py`. Hàm trả về một dict MỚI chỉ chứa các cặp key-value của `data` có value >= 0 (giữ nguyên thứ tự). Hàm KHÔNG được thay đổi dict `data` truyền vào. Không được raise `RuntimeError` khi xóa phần tử. Code hiện tại xóa key trực tiếp trong lúc đang lặp qua `data` nên gây lỗi `RuntimeError: dictionary changed size during iteration`.",
+    "starter_files": {
+      "sol.py": "def remove_negatives(data):\n    for key in data:\n        if data[key] < 0:\n            del data[key]\n    return data\n"
+    },
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import remove_negatives\n\nclass TestRemoveNegatives(unittest.TestCase):\n    def test_removes_negatives(self):\n        self.assertEqual(remove_negatives({'a': 1, 'b': -2, 'c': 3}), {'a': 1, 'c': 3})\n\n    def test_all_negative(self):\n        self.assertEqual(remove_negatives({'a': -1, 'b': -2}), {})\n\n    def test_no_negative(self):\n        self.assertEqual(remove_negatives({'a': 0, 'b': 5}), {'a': 0, 'b': 5})\n\n    def test_input_not_mutated(self):\n        data = {'a': 1, 'b': -2}\n        result = remove_negatives(data)\n        self.assertEqual(data, {'a': 1, 'b': -2})\n        self.assertIsNot(result, data)\n\n    def test_empty_dict(self):\n        self.assertEqual(remove_negatives({}), {})\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C05_bug_hunting_05",
+    "category": "C05_bug_hunting",
+    "title": "Float equality bug 0.1+0.2",
+    "prompt": "Sửa hàm `approx_equal(a: float, b: float, tol: float = 1e-9) -> bool` trong `sol.py`. Hàm trả về `True` nếu `abs(a - b) <= tol`, ngược lại `False`. Nếu `tol < 0` thì raise `ValueError`. Phải xử lý đúng trường hợp `approx_equal(0.1 + 0.2, 0.3)` trả về `True`. Code hiện tại so sánh bằng `==` nên trả về `False` với `0.1 + 0.2` và `0.3`.",
+    "starter_files": {
+      "sol.py": "def approx_equal(a, b, tol=1e-9):\n    if tol < 0:\n        raise ValueError('tol must be non-negative')\n    return a == b\n"
+    },
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import approx_equal\n\nclass TestApproxEqual(unittest.TestCase):\n    def test_float_precision_case(self):\n        self.assertTrue(approx_equal(0.1 + 0.2, 0.3))\n\n    def test_exact_equal(self):\n        self.assertTrue(approx_equal(1.0, 1.0))\n\n    def test_clearly_different(self):\n        self.assertFalse(approx_equal(1.0, 1.1))\n\n    def test_custom_tolerance(self):\n        self.assertTrue(approx_equal(1.0, 1.05, tol=0.1))\n        self.assertFalse(approx_equal(1.0, 1.05, tol=0.01))\n\n    def test_negative_tolerance_raises(self):\n        with self.assertRaises(ValueError):\n            approx_equal(1.0, 1.0, tol=-0.1)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C05_bug_hunting_06",
+    "category": "C05_bug_hunting",
+    "title": "Wrong recursion base case factorial",
+    "prompt": "Sửa hàm `factorial(n: int) -> int` trong `sol.py`. Với `n` là số nguyên >= 0, trả về `n!` (0! = 1, 1! = 1). Nếu `n < 0` hoặc không phải `int` (ví dụ `bool` cũng không được chấp nhận) thì raise `ValueError`. Phải cài đặt bằng đệ quy. Code hiện tại có base case sai khiến `factorial(0)` trả về 0 và `factorial(1)` trả về 0.",
+    "starter_files": {
+      "sol.py": "def factorial(n):\n    if not isinstance(n, int) or isinstance(n, bool):\n        raise ValueError('n must be an int')\n    if n < 0:\n        raise ValueError('n must be non-negative')\n    if n == 0:\n        return 0\n    return n * factorial(n - 1)\n"
+    },
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import factorial\n\nclass TestFactorial(unittest.TestCase):\n    def test_zero_and_one(self):\n        self.assertEqual(factorial(0), 1)\n        self.assertEqual(factorial(1), 1)\n\n    def test_small_values(self):\n        self.assertEqual(factorial(5), 120)\n        self.assertEqual(factorial(10), 3628800)\n\n    def test_negative_raises(self):\n        with self.assertRaises(ValueError):\n            factorial(-1)\n\n    def test_non_int_raises(self):\n        with self.assertRaises(ValueError):\n            factorial(3.5)\n        with self.assertRaises(ValueError):\n            factorial(True)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C05_bug_hunting_07",
+    "category": "C05_bug_hunting",
+    "title": "Wrong sort key numeric strings",
+    "prompt": "Sửa hàm `sort_numeric_strings(values: list[str]) -> list[str]` trong `sol.py`. Hàm trả về một list MỚI gồm các chuỗi số trong `values` được sắp xếp theo giá trị số tăng dần (ví dụ `'2'` đứng trước `'10'`). Không được thay đổi list `values` truyền vào. Nếu một phần tử không phải chuỗi số hợp lệ (không chuyển được sang `int`) thì raise `ValueError`. Code hiện tại sắp xếp theo thứ tự từ điển nên `'10'` đứng trước `'2'`.",
+    "starter_files": {
+      "sol.py": "def sort_numeric_strings(values):\n    return sorted(values)\n"
+    },
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import sort_numeric_strings\n\nclass TestSortNumericStrings(unittest.TestCase):\n    def test_numeric_order(self):\n        self.assertEqual(sort_numeric_strings(['10', '2', '1']), ['1', '2', '10'])\n\n    def test_negative_numbers(self):\n        self.assertEqual(sort_numeric_strings(['-5', '3', '0', '-10']), ['-10', '-5', '0', '3'])\n\n    def test_input_not_mutated(self):\n        values = ['10', '2']\n        result = sort_numeric_strings(values)\n        self.assertEqual(values, ['10', '2'])\n        self.assertIsNot(result, values)\n\n    def test_empty_list(self):\n        self.assertEqual(sort_numeric_strings([]), [])\n\n    def test_invalid_raises(self):\n        with self.assertRaises(ValueError):\n            sort_numeric_strings(['1', 'abc'])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C05_bug_hunting_08",
+    "category": "C05_bug_hunting",
+    "title": "Palindrome ignoring case spaces punctuation",
+    "prompt": "Sửa hàm `is_palindrome(text: str) -> bool` trong `sol.py`. Hàm trả về `True` nếu `text` là palindrome khi bỏ qua chữ hoa/thường, khoảng trắng và dấu câu (chỉ xét các ký tự chữ và số, chuyển về chữ thường). Ví dụ `'A man, a plan, a canal: Panama'` trả về `True`; chuỗi rỗng hoặc chỉ có dấu câu trả về `True`. Nếu `text` không phải `str` thì raise `TypeError`. Code hiện tại chỉ so sánh chuỗi gốc nên trả về `False` với câu có dấu câu/khoảng trắng.",
+    "starter_files": {
+      "sol.py": "def is_palindrome(text):\n    if not isinstance(text, str):\n        raise TypeError('text must be a str')\n    return text == text[::-1]\n"
+    },
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import is_palindrome\n\nclass TestIsPalindrome(unittest.TestCase):\n    def test_classic_sentence(self):\n        self.assertTrue(is_palindrome('A man, a plan, a canal: Panama'))\n\n    def test_not_palindrome(self):\n        self.assertFalse(is_palindrome('race a car'))\n\n    def test_simple_and_empty(self):\n        self.assertTrue(is_palindrome('racecar'))\n        self.assertTrue(is_palindrome(''))\n        self.assertTrue(is_palindrome('!!!'))\n\n    def test_case_and_spaces(self):\n        self.assertTrue(is_palindrome('No lemon, no melon'))\n\n    def test_non_str_raises(self):\n        with self.assertRaises(TypeError):\n            is_palindrome(123)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C05_bug_hunting_09",
+    "category": "C05_bug_hunting",
+    "title": "Rotate list by k > len or negative k",
+    "prompt": "Sửa hàm `rotate_list(items: list, k: int) -> list` trong `sol.py`. Hàm trả về một list MỚI là `items` được xoay sang phải `k` vị trí. `k` có thể lớn hơn `len(items)` hoặc âm (xoay sang trái). Ví dụ `rotate_list([1,2,3,4,5], 2) == [4,5,1,2,3]`, `rotate_list([1,2,3,4,5], -1) == [2,3,4,5,1]`, `rotate_list([1,2,3], 5) == [3,1,2]`. List rỗng trả về `[]`. Không được thay đổi `items` truyền vào. Nếu `k` không phải `int` (hoặc là `bool`) thì raise `TypeError`. Code hiện tại dùng slicing trực tiếp với `k` không chuẩn hóa nên sai khi `k > len` hoặc `k < 0`.",
+    "starter_files": {
+      "sol.py": "def rotate_list(items, k):\n    if not isinstance(k, int) or isinstance(k, bool):\n        raise TypeError('k must be an int')\n    if not items:\n        return []\n    return items[-k:] + items[:-k]\n"
+    },
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import rotate_list\n\nclass TestRotateList(unittest.TestCase):\n    def test_basic_rotate(self):\n        self.assertEqual(rotate_list([1, 2, 3, 4, 5], 2), [4, 5, 1, 2, 3])\n\n    def test_k_greater_than_len(self):\n        self.assertEqual(rotate_list([1, 2, 3], 5), [3, 1, 2])\n\n    def test_negative_k(self):\n        self.assertEqual(rotate_list([1, 2, 3, 4, 5], -1), [2, 3, 4, 5, 1])\n\n    def test_zero_and_empty(self):\n        self.assertEqual(rotate_list([1, 2, 3], 0), [1, 2, 3])\n        self.assertEqual(rotate_list([], 3), [])\n\n    def test_input_not_mutated(self):\n        items = [1, 2, 3]\n        result = rotate_list(items, 1)\n        self.assertEqual(items, [1, 2, 3])\n        self.assertIsNot(result, items)\n\n    def test_non_int_k_raises(self):\n        with self.assertRaises(TypeError):\n            rotate_list([1, 2], 1.5)\n        with self.assertRaises(TypeError):\n            rotate_list([1, 2], True)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  {
+    "id": "C05_bug_hunting_10",
+    "category": "C05_bug_hunting",
+    "title": "Clamp range when min > max raises ValueError",
+    "prompt": "Sửa hàm `clamp(value: int, low: int, high: int) -> int` trong `sol.py`. Hàm trả về `value` nếu `low <= value <= high`, trả về `low` nếu `value < low`, trả về `high` nếu `value > high`. Nếu `low > high` thì raise `ValueError`. Nếu bất kỳ tham số nào không phải `int` (hoặc là `bool`) thì raise `TypeError`. Code hiện tại không kiểm tra `low > high` nên trả về kết quả sai thay vì raise `ValueError`.",
+    "starter_files": {
+      "sol.py": "def clamp(value, low, high):\n    for x in (value, low, high):\n        if not isinstance(x, int) or isinstance(x, bool):\n            raise TypeError('all arguments must be int')\n    if value < low:\n        return low\n    if value > high:\n        return high\n    return value\n"
+    },
+    "target_files": [
+      "sol.py"
+    ],
+    "test_code": "import unittest\nfrom sol import clamp\n\nclass TestClamp(unittest.TestCase):\n    def test_within_range(self):\n        self.assertEqual(clamp(5, 0, 10), 5)\n\n    def test_below_and_above(self):\n        self.assertEqual(clamp(-3, 0, 10), 0)\n        self.assertEqual(clamp(15, 0, 10), 10)\n\n    def test_boundaries(self):\n        self.assertEqual(clamp(0, 0, 10), 0)\n        self.assertEqual(clamp(10, 0, 10), 10)\n\n    def test_low_greater_than_high_raises(self):\n        with self.assertRaises(ValueError):\n            clamp(5, 10, 0)\n\n    def test_non_int_raises(self):\n        with self.assertRaises(TypeError):\n            clamp(5.0, 0, 10)\n        with self.assertRaises(TypeError):\n            clamp(5, 0, True)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  }
+]

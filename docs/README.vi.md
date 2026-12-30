@@ -98,7 +98,7 @@ python -m swarm_lite resume --repo "C:\path\to\repo" --strict
 *(Replay GIF hiển thị ở đầu trang.)*
 
 - **Unit test:** `5/5 PASS` (mock LLM: Fast-Path escalate, BOM/CRLF/cp1252/scope lock, cắt `finish_reason`, `.cmd` qua `COMSPEC`, `compile()` không tạo `__pycache__`).
-- **Benchmark 100 bài khó (1 lần sạch, `n=1`, cấu hình 4 model ở trên, API 0% cache, trần 60 RPM — bộ đề chưa đính kèm repo):** **`90/100 (90.0%)`**, `0` lỗi `429` (`rolled_back: 8`, `finish=length: 2`).
+- **Benchmark 100 bài khó (1 lần sạch, `n=1`, cấu hình 4 model ở trên, API 0% cache, trần 60 RPM — toàn bộ 100 đề & kết quả gốc ở [`benchmarks/`](../benchmarks/README.md)):** **`90/100 (90.0%)`**, `0` lỗi `429` (`rolled_back: 8`, `finish=length: 2`).
 - **Giới hạn hiện tại (rất hoan nghênh PR!):**
   - `SEARCH/REPLACE` cần khớp chính xác từng dòng — lệch khoảng trắng nhỏ sẽ rollback an toàn thay vì ghi đè sai.
   - Lock RPM liên tiến trình mới hỗ trợ Windows (`msvcrt`), POSIX đang dùng fallback in-process.
