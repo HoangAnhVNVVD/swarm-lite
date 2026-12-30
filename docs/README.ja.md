@@ -28,6 +28,8 @@
 | **Heavy（`heavy`）** | `gpt-4.1` | `SWARM_HEAVY_MODEL` / `SWARM_HEAVY_KEY` | `32000` | `1` | オン | `complexity >= 0.65`、ファイル数 `> 3`、または `prior_fails >= 2` で Planner / Judge が昇格 |
 | **Layer 4 — 検証 & ロールバック** | *ローカル 0 トークン* | `--verify-cmd`、`--strict` | `0` | ローカル | — | 常に最後に実行：`BLOCKED:` / プレースホルダー検査、`compile()` / `json.loads` / `node --check` / `tsc` / `cargo`、失敗時は compare-and-restore |
 
+> **デフォルトモデルについて:** `gpt-4.1` / `gpt-4.1-mini` / `gpt-4.1-nano` は OpenAI 互換 API 向けの**プレースホルダー**であり、内部の `90/100` ベンチマーク（別の商用マルチティア推論＋高速モデル構成）で使用したモデルではありません。`SWARM_*_MODEL` で任意のモデル ID を指定してください。
+
 ## クイックスタート
 
 **Python 3.10+**（外部パッケージ不要）。

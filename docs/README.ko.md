@@ -28,6 +28,8 @@
 | **Heavy (`heavy`)** | `gpt-4.1` | `SWARM_HEAVY_MODEL` / `SWARM_HEAVY_KEY` | `32000` | `1` | 켬 | `complexity >= 0.65`, 파일 `> 3`개, 또는 `prior_fails >= 2`일 때 Planner 및 Judge가 승격 |
 | **Layer 4 — 검증 & 롤백** | *로컬 0토큰* | `--verify-cmd`, `--strict` | `0` | 로컬 | — | 항상 마지막 실행: `BLOCKED:` / 플레이스홀더 검사, `compile()` / `json.loads` / `node --check` / `tsc` / `cargo`, 실패 시 compare-and-restore 롤백 |
 
+> **기본 모델 안내:** `gpt-4.1` / `gpt-4.1-mini` / `gpt-4.1-nano`는 OpenAI 호환 API용 **기본 플레이스홀더**이며, 내부 `90/100` 벤치마크(별도의 상용 멀티티어 추론 + 고속 모델 조합)에 사용된 모델이 아닙니다. `SWARM_*_MODEL` 환경 변수로 원하는 모델 ID를 지정하세요.
+
 ## 빠른 시작
 
 **Python 3.10+** 필요(외부 패키지 설치 불필요).

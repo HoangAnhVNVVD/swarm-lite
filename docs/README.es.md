@@ -28,6 +28,8 @@ Pensado para desarrolladores que trabajan en repositorios reales (especialmente 
 | **Heavy (`heavy`)** | `gpt-4.1` | `SWARM_HEAVY_MODEL` / `SWARM_HEAVY_KEY` | `32000` | `1` | On | Escalado de Planner y Judge cuando `complexity >= 0.65`, `> 3` archivos o `prior_fails >= 2` |
 | **Capa 4 — Verificación y rollback** | *Local 0 tokens* | `--verify-cmd`, `--strict` | `0` | Local | — | Siempre al final: `BLOCKED:` / placeholders, `compile()` / `json.loads` / `node --check` / `tsc` / `cargo`, rollback compare-and-restore si falla |
 
+> **Nota sobre modelos por defecto:** `gpt-4.1`, `gpt-4.1-mini` y `gpt-4.1-nano` son **valores placeholder** compatibles con OpenAI; **no** son los modelos del benchmark interno `90/100` (ejecutado con una configuración comercial multinivel de razonamiento + modelo rápido). Configura cualquier ID mediante `SWARM_*_MODEL`.
+
 ## Inicio rápido
 
 Requiere **Python 3.10+** (cero paquetes de terceros).
