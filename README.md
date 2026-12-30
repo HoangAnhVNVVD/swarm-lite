@@ -12,13 +12,39 @@ Designed for developers who want reliable LLM-assisted coding on real repositori
 
 <p align="center">
   <img src="docs/bench100_replay.gif" alt="swarm-lite 100-problem benchmark replay (1 to 100)" width="860" />
+  <br />
+  <sub><em>Real 100-problem benchmark replay (90/100 PASS, n=1). Full suite &amp; raw JSONL in <a href="benchmarks/README.md">benchmarks/</a>.</em></sub>
 </p>
 
-<p align="center">
-  <img src="docs/demo.svg" alt="swarm-lite conceptual workflow demo" width="820" />
-  <br />
-  <sub><em>Top: real 100-problem benchmark replay (90/100 PASS, n=1). Bottom: conceptual workflow animation (simulation only).</em></sub>
-</p>
+## Quick Start
+
+Requires **Python 3.10+** (zero third-party packages; optional `pip install -e .` exposes the `swarm-lite` CLI).
+
+```bash
+# 1. Configure any OpenAI-compatible endpoint & key (see .env.example)
+export SWARM_API_URL="https://api.openai.com/v1"
+export OPENAI_API_KEY="your-key"
+
+# PowerShell (Windows):
+$env:SWARM_API_URL = "https://api.openai.com/v1"
+$env:OPENAI_API_KEY = "your-key"
+
+# 2. Run unit tests (mocked LLM — 0 API tokens)
+python -m unittest discover -s tests -v
+
+# 3. Run a task on a target repository (always use a clean Git branch)
+python -m swarm_lite run \
+  --repo /path/to/repo \
+  --task "Fix discount calculation in calc.py" \
+  --verify-cmd "python -m unittest test_app.py -q" \
+  --strict
+
+# 4. Inspect or resume
+python -m swarm_lite status --repo /path/to/repo
+python -m swarm_lite resume --repo /path/to/repo --verify-cmd "python -m unittest test_app.py -q" --strict
+```
+
+> **Security & data flow:** Read [SECURITY.md](SECURITY.md) before pointing `swarm-lite` at a real repository (exactly what leaves your machine, prompt-injection caveats, and rollback limits).
 
 ---
 
@@ -36,6 +62,12 @@ Most small agent scripts fail in predictable ways: they overwrite entire files b
 - **Strict finish-reason & anti-guess guards:** any non-`stop` `finish_reason` (or missing `finish_reason`) **never writes to disk**; `BLOCKED:` stops guessing; `--strict` rolls back `UNVERIFIED` stacks.
 
 ## Architecture (5 Core Modules)
+
+<p align="center">
+  <img src="docs/demo.svg" alt="swarm-lite conceptual workflow demo" width="820" />
+  <br />
+  <sub><em>Conceptual workflow animation (simulation only — illustrates Fast-Path, atomic rollback, and tier escalation).</em></sub>
+</p>
 
 ```text
 User Task
@@ -88,34 +120,6 @@ Every task flows through deterministic guards first, then routes to the cheapest
 > - **Key fallback:** each role checks `<ROLE>_KEY` → `SWARM_API_KEY` → `OPENAI_API_KEY` → `<ROLE>_KEY_FILE`.
 > - **Parallelism:** up to `max_workers=3` threads per batch, bounded by each role's semaphore and the shared `GlobalRPMBucket`.
 
-## Quick Start
-
-Requires **Python 3.10+** (zero third-party packages; optional editable install via `pip install -e .` exposes the `swarm-lite` CLI).
-
-```bash
-# 1. Configure any OpenAI-compatible endpoint & keys (see .env.example)
-export SWARM_API_URL="https://api.openai.com/v1"
-export OPENAI_API_KEY="your-key"
-
-# PowerShell (Windows):
-$env:SWARM_API_URL = "https://api.openai.com/v1"
-$env:OPENAI_API_KEY = "your-key"
-
-# 2. Run unit tests (mocked LLM — 0 API tokens)
-python -m unittest discover -s tests -v
-
-# 3. Run a task on a target repository
-python -m swarm_lite run \
-  --repo /path/to/repo \
-  --task "Fix discount calculation in calc.py" \
-  --verify-cmd "python -m unittest test_app.py -q" \
-  --strict
-
-# 4. Inspect or resume
-python -m swarm_lite status --repo /path/to/repo
-python -m swarm_lite resume --repo /path/to/repo --strict
-```
-
 ## Honest Benchmarks & Limitations
 
 From internal testing (`n=1` single-pass run, Python-focused 100-problem suite using the 4-model setup listed above, **0% prompt cache discount**, `60 RPM` cap — see [`benchmarks/`](benchmarks/README.md) for all 100 problem definitions and raw `bench100_swarm_lite.jsonl` results):
@@ -143,6 +147,7 @@ From internal testing (`n=1` single-pass run, Python-focused 100-problem suite u
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for priority PR ideas.
 
-## License
+## Security & License
 
-[MIT](LICENSE)
+- **Security & data flow:** [SECURITY.md](SECURITY.md)
+- **License:** [MIT](LICENSE)

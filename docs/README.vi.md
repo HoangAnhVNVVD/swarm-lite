@@ -24,6 +24,8 @@
 
 ## Điểm nổi bật
 
+> **Bảo mật & luồng dữ liệu:** Xem [SECURITY.md](../SECURITY.md) để biết chính xác dữ liệu nào rời khỏi máy, giới hạn chống prompt injection và phạm vi rollback.
+
 Các script agent nhỏ thường chết vì: ghi đè mù toàn bộ file, lỗi xuống dòng CRLF/BOM trên Windows, dính `429` khi chạy song song, ghi nhầm output bị cắt cụt, hoặc báo `PASS` khi chưa hề kiểm tra.
 
 `swarm-lite` giữ đúng 5 file lõi (**0 pip dependency**) và tập trung vào lớp bảo vệ cơ học quanh model:
@@ -120,6 +122,7 @@ python -m swarm_lite resume --repo "C:\path\to\repo" --strict
 
 Xem [CONTRIBUTING.md](../CONTRIBUTING.md) để đóng góp PR.
 
-## Giấy phép
+## Bảo mật & Giấy phép
 
-[MIT](../LICENSE)
+- **Bảo mật & luồng dữ liệu:** [SECURITY.md](../SECURITY.md)
+- **Giấy phép:** [MIT](../LICENSE)
