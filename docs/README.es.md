@@ -17,6 +17,17 @@ Pensado para desarrolladores que trabajan en repositorios reales (especialmente 
 - **Verificador multilenguaje (`shell=False`):** `compile()` de Python en memoria (sin `__pycache__`), `json.loads`, `node --check`, `tsc --noEmit`, `cargo check` o `--verify-cmd` personalizado (soporta `.cmd/.bat` en Windows vía `COMSPEC` y `taskkill /F /T`).
 - **Control estricto de `finish_reason`:** cualquier respuesta sin `finish_reason == "stop"` **nunca escribe en disco**; `BLOCKED:` evita adivinar; `--strict` revierte estados `UNVERIFIED`.
 
+## Niveles de modelos y enrutamiento
+
+| Nivel / Rol | Modelo por defecto | Variables de entorno (Model / Key) | `max_tokens` | Concurrencia | Thinking | Cuándo se ejecuta |
+|---|---|---|---|---|---|---|
+| **Capa 0 — Router y guardas** | *Python 0 tokens* | — | `0` | En proceso / file lock | — | Siempre primero: `pick_files()`, `classify_task()`, `route_task()`, Fast-Path, límite RPM, Scope Lock |
+| **Worker rápido (`fast`)** | `gpt-4.1-nano` | `SWARM_FAST_MODEL` / `SWARM_FAST_KEY` | `8192` | `6` | Off (`SWARM_FAST_DISABLE_THINKING=1`) | Fast-Path en un único archivo simple (no `.rs`/`.ts`/`.tsx`) en el primer intento (`prior_fails == 0`) |
+| **Worker fuerte (`strong`)** | `gpt-4.1-mini` | `SWARM_WORKER_MODEL` / `SWARM_WORKER_KEY` | `24000` | `6` | On | Varios archivos, `.rs`/`.ts`/`.tsx`, reintentos (`prior_fails >= 1`) y **Judge** por defecto (`max_tokens=4096`) si no es `heavy` |
+| **Planner (`planner`)** | `gpt-4.1` | `SWARM_PLANNER_MODEL` / `SWARM_PLANNER_KEY` | `32000` | `1` | On | Se omite en Fast-Path; corre cuando los archivos no están claros, `complexity >= 0.30` o hace falta planificación |
+| **Heavy (`heavy`)** | `gpt-4.1` | `SWARM_HEAVY_MODEL` / `SWARM_HEAVY_KEY` | `32000` | `1` | On | Escalado de Planner y Judge cuando `complexity >= 0.65`, `> 3` archivos o `prior_fails >= 2` |
+| **Capa 4 — Verificación y rollback** | *Local 0 tokens* | `--verify-cmd`, `--strict` | `0` | Local | — | Siempre al final: `BLOCKED:` / placeholders, `compile()` / `json.loads` / `node --check` / `tsc` / `cargo`, rollback compare-and-restore si falla |
+
 ## Inicio rápido
 
 Requiere **Python 3.10+** (cero paquetes de terceros).

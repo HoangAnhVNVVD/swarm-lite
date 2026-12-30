@@ -31,6 +31,25 @@ Các script agent nhỏ thường chết vì: ghi đè mù toàn bộ file, lỗ
 | `swarm_lite/verify.py` | Guard `BLOCKED:`/placeholder, check Python/JSON in-proc, verify dự án `shell=False` |
 | `swarm_lite/swarm.py` | CLI (`run`, `resume`, `status`), skeleton read-only, retry theo từng file, judge review |
 
+## Bảng các tầng model & luồng điều phối
+
+Mọi task đi qua lớp lọc 0-token trước, sau đó mới định tuyến tới tầng model rẻ nhất đủ sức xử lý (`swarm_lite/router.py`). Toàn bộ tên model, API key, `max_tokens` và độ song song đều chỉnh được qua biến môi trường (xem `.env.example`).
+
+| Tầng / Vai trò | Model mặc định | Biến môi trường (Model / Key) | `max_tokens` | Song song | Thinking | Khi nào được gọi |
+|---|---|---|---|---|---|---|
+| **Tầng 0 — Router & Phanh an toàn** | *Python 0-token* | — | `0` | In-proc / file lock | — | Luôn chạy đầu tiên: `pick_files()`, `classify_task()`, `route_task()`, check Fast-Path, khóa RPM, Scope Lock |
+| **Worker nhanh (`fast`)** | `gpt-4.1-nano` | `SWARM_FAST_MODEL` / `SWARM_FAST_KEY` | `8192` | `6` | Tắt (`SWARM_FAST_DISABLE_THINKING=1`) | Fast-Path 1 file đơn giản (không phải `.rs`/`.ts`/`.tsx`) ở lượt đầu (`prior_fails == 0`) |
+| **Worker mạnh (`strong`)** | `gpt-4.1-mini` | `SWARM_WORKER_MODEL` / `SWARM_WORKER_KEY` | `24000` | `6` | Bật | Task nhiều file, file `.rs`/`.ts`/`.tsx`, mọi lượt retry (`prior_fails >= 1`), và làm **Judge** mặc định (`max_tokens=4096`) khi chưa tới `heavy` |
+| **Planner (`planner`)** | `gpt-4.1` | `SWARM_PLANNER_MODEL` / `SWARM_PLANNER_KEY` | `32000` | `1` | Bật | Bỏ qua khi trúng Fast-Path; chạy khi chưa rõ file đích, `complexity >= 0.30`, hoặc cần chia contract nhiều file |
+| **Heavy (`heavy`)** | `gpt-4.1` | `SWARM_HEAVY_MODEL` / `SWARM_HEAVY_KEY` | `32000` | `1` | Bật | Leo thang cho cả Planner & Judge khi `complexity >= 0.65`, `> 3` file, hoặc `prior_fails >= 2` |
+| **Tầng 4 — Verify & Rollback** | *Local 0-token* | `--verify-cmd`, `--strict` | `0` | Local | — | Luôn chạy cuối: check `BLOCKED:`/placeholder, `compile()` / `json.loads` / `node --check` / `tsc` / `cargo`, rollback compare-and-restore khi lỗi |
+
+> **Luật điều phối (tóm tắt):**
+> - **Fast-Path:** khớp rõ `1–2` file + `complexity < 0.30` + `prior_fails == 0` → bỏ qua cả Planner lẫn Judge (`planner=None`, `judge=None`).
+> - **Tự leo thang:** `prior_fails >= 1` đẩy Worker lên `strong`; `prior_fails >= 2` hoặc `complexity >= 0.65` hoặc `> 3` file đẩy Planner & Judge lên `heavy`.
+> - **Thứ tự lấy API key:** `<ROLE>_KEY` → `SWARM_API_KEY` → `OPENAI_API_KEY` → `<ROLE>_KEY_FILE`.
+> - **Song song:** tối đa `max_workers=3` luồng mỗi batch, bị chặn cứng bởi semaphore của từng tầng và `GlobalRPMBucket` chung.
+
 ## Cài đặt & chạy nhanh
 
 Cần **Python 3.10+** (không cần `pip install`).

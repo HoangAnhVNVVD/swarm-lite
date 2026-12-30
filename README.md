@@ -50,6 +50,25 @@ verify.py     ── in-proc py/json check + node/tsc/cargo/--verify-cmd (--stri
 | `swarm_lite/verify.py` | `BLOCKED:` / placeholder guards, in-proc Python/JSON checks, `shell=False` project verifier |
 | `swarm_lite/swarm.py` | CLI (`run`, `resume`, `status`), read-only halo context, per-file retry, judge review |
 
+## Model Tiers & Execution Flow
+
+Every task flows through deterministic guards first, then routes to the cheapest tier that fits the task's complexity (`swarm_lite/router.py`). All model IDs, keys, token caps, and concurrency limits are configurable via environment variables (see `.env.example`).
+
+| Tier / Role | Default Model | Env Vars (Model / Key) | `max_tokens` | Concurrency | Thinking | When It Runs |
+|---|---|---|---|---|---|---|
+| **Layer 0 — Router & Guards** | *0-token Python* | — | `0` | In-proc / file lock | — | Always runs first: `pick_files()`, `classify_task()`, `route_task()`, Fast-Path check, RPM bucket, Scope Lock |
+| **Fast Worker (`fast`)** | `gpt-4.1-nano` | `SWARM_FAST_MODEL` / `SWARM_FAST_KEY` | `8192` | `6` | Off (`SWARM_FAST_DISABLE_THINKING=1`) | Fast-Path single simple non-`.rs`/`.ts`/`.tsx` file on first attempt (`prior_fails == 0`) |
+| **Strong Worker (`strong`)** | `gpt-4.1-mini` | `SWARM_WORKER_MODEL` / `SWARM_WORKER_KEY` | `24000` | `6` | On | Multi-file tasks, `.rs`/`.ts`/`.tsx` files, any retry (`prior_fails >= 1`), and default **Judge** (`max_tokens=4096`) when not `heavy` |
+| **Planner (`planner`)** | `gpt-4.1` | `SWARM_PLANNER_MODEL` / `SWARM_PLANNER_KEY` | `32000` | `1` | On | Skipped on Fast-Path; runs when `files` are unclear, `complexity >= 0.30`, or task needs multi-file contract planning |
+| **Heavy (`heavy`)** | `gpt-4.1` | `SWARM_HEAVY_MODEL` / `SWARM_HEAVY_KEY` | `32000` | `1` | On | Escalation for Planner & Judge when `complexity >= 0.65`, `> 3` files, or `prior_fails >= 2` |
+| **Layer 4 — Verify & Rollback** | *0-token Local* | `--verify-cmd`, `--strict` | `0` | Local | — | Always runs last: `BLOCKED:` / placeholder check, `compile()` / `json.loads` / `node --check` / `tsc` / `cargo`, compare-and-restore rollback on failure |
+
+> **Routing rule (summary):**
+> - **Fast-Path:** `1–2` explicitly matched files + `complexity < 0.30` + `prior_fails == 0` → skips Planner & Judge (`planner=None`, `judge=None`).
+> - **Escalation:** `prior_fails >= 1` switches Worker to `strong`; `prior_fails >= 2` or `complexity >= 0.65` or `> 3` files escalates Planner & Judge to `heavy`.
+> - **Key fallback:** each role checks `<ROLE>_KEY` → `SWARM_API_KEY` → `OPENAI_API_KEY` → `<ROLE>_KEY_FILE`.
+> - **Parallelism:** up to `max_workers=3` threads per batch, bounded by each role's semaphore and the shared `GlobalRPMBucket`.
+
 ## Quick Start
 
 Requires **Python 3.10+** (zero third-party packages).

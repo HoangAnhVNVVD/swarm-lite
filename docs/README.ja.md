@@ -17,6 +17,17 @@
 - **多言語検証（`shell=False`）:** Python インプロセス `compile()`（`__pycache__` を汚さない）、`json.loads`、`node --check`、`tsc --noEmit`、`cargo check`、カスタム `--verify-cmd`（Windows `.cmd/.bat` は `COMSPEC` 経由、タイムアウト時は `taskkill /F /T`）。
 - **厳格な `finish_reason` と推測防止:** `stop` 以外（または欠落）のレスポンスは**絶対に書き込まない**。`BLOCKED:` 出力で推測停止。`--strict` は `UNVERIFIED` をロールバック。
 
+## モデル階層とルーティング
+
+| 階層 / 役割 | デフォルトモデル | 環境変数（Model / Key） | `max_tokens` | 並列数 | Thinking | 実行条件 |
+|---|---|---|---|---|---|---|
+| **Layer 0 — ルーター & ガード** | *Python 0 トークン* | — | `0` | プロセス内 / ファイルロック | — | 常に最初に実行：`pick_files()`、`classify_task()`、`route_task()`、Fast-Path 判定、RPM 制御、Scope Lock |
+| **高速 Worker（`fast`）** | `gpt-4.1-nano` | `SWARM_FAST_MODEL` / `SWARM_FAST_KEY` | `8192` | `6` | オフ（`SWARM_FAST_DISABLE_THINKING=1`） | Fast-Path で `.rs`/`.ts`/`.tsx` 以外の単一・単純ファイルの初回実行（`prior_fails == 0`） |
+| **強力 Worker（`strong`）** | `gpt-4.1-mini` | `SWARM_WORKER_MODEL` / `SWARM_WORKER_KEY` | `24000` | `6` | オン | 複数ファイル、`.rs`/`.ts`/`.tsx`、リトライ時（`prior_fails >= 1`）、および非 `heavy` 時の既定 **Judge**（`max_tokens=4096`） |
+| **Planner（`planner`）** | `gpt-4.1` | `SWARM_PLANNER_MODEL` / `SWARM_PLANNER_KEY` | `32000` | `1` | オン | Fast-Path 時はスキップ；対象が不明確・`complexity >= 0.30`・複数ファイル計画時に実行 |
+| **Heavy（`heavy`）** | `gpt-4.1` | `SWARM_HEAVY_MODEL` / `SWARM_HEAVY_KEY` | `32000` | `1` | オン | `complexity >= 0.65`、ファイル数 `> 3`、または `prior_fails >= 2` で Planner / Judge が昇格 |
+| **Layer 4 — 検証 & ロールバック** | *ローカル 0 トークン* | `--verify-cmd`、`--strict` | `0` | ローカル | — | 常に最後に実行：`BLOCKED:` / プレースホルダー検査、`compile()` / `json.loads` / `node --check` / `tsc` / `cargo`、失敗時は compare-and-restore |
+
 ## クイックスタート
 
 **Python 3.10+**（外部パッケージ不要）。

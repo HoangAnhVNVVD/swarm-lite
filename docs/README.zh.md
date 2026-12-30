@@ -27,6 +27,21 @@
 | `swarm_lite/verify.py` | `BLOCKED:` / 占位符检查、Python/JSON 内存校验、`shell=False` 项目校验 |
 | `swarm_lite/swarm.py` | CLI（`run`、`resume`、`status`）、只读骨架上下文、单文件重试、Judge 审查 |
 
+## 模型分层与路由表
+
+所有任务先经过零 Token 确定性保护层，再路由到成本最低且够用的模型层（`swarm_lite/router.py`）。所有模型名、API Key、`max_tokens` 与并发数均可通过环境变量配置（见 `.env.example`）。
+
+| 层级 / 角色 | 默认模型 | 环境变量（Model / Key） | `max_tokens` | 并发 | Thinking | 触发条件 |
+|---|---|---|---|---|---|---|
+| **第 0 层 — 路由与安全护栏** | *Python 零 Token* | — | `0` | 进程内 / 文件锁 | — | 始终最先运行：`pick_files()`、`classify_task()`、`route_task()`、Fast-Path 判断、RPM 限流、Scope Lock |
+| **快速 Worker（`fast`）** | `gpt-4.1-nano` | `SWARM_FAST_MODEL` / `SWARM_FAST_KEY` | `8192` | `6` | 关闭（`SWARM_FAST_DISABLE_THINKING=1`） | Fast-Path 下的单个简单非 `.rs`/`.ts`/`.tsx` 文件首次尝试（`prior_fails == 0`） |
+| **强力 Worker（`strong`）** | `gpt-4.1-mini` | `SWARM_WORKER_MODEL` / `SWARM_WORKER_KEY` | `24000` | `6` | 开启 | 多文件任务、`.rs`/`.ts`/`.tsx` 文件、任何重试（`prior_fails >= 1`），以及非 `heavy` 时的默认 **Judge**（`max_tokens=4096`） |
+| **Planner（`planner`）** | `gpt-4.1` | `SWARM_PLANNER_MODEL` / `SWARM_PLANNER_KEY` | `32000` | `1` | 开启 | Fast-Path 时跳过；目标文件不明确、`complexity >= 0.30` 或需多文件契约规划时运行 |
+| **Heavy（`heavy`）** | `gpt-4.1` | `SWARM_HEAVY_MODEL` / `SWARM_HEAVY_KEY` | `32000` | `1` | 开启 | 当 `complexity >= 0.65`、文件数 `> 3` 或 `prior_fails >= 2` 时，Planner 与 Judge 自动升级至此层 |
+| **第 4 层 — 验证与回滚** | *本地零 Token* | `--verify-cmd`、`--strict` | `0` | 本地 | — | 始终最后运行：`BLOCKED:` / 占位符检查、`compile()` / `json.loads` / `node --check` / `tsc` / `cargo`，失败时 compare-and-restore 回滚 |
+
+> **路由摘要：** 明确匹配 `1–2` 个简单文件且 `complexity < 0.30`、`prior_fails == 0` → 走 Fast-Path（跳过 Planner 与 Judge）；失败自动升级；密钥按 `<ROLE>_KEY` → `SWARM_API_KEY` → `OPENAI_API_KEY` → `<ROLE>_KEY_FILE` 回退；每批最多 `max_workers=3` 线程。
+
 ## 快速开始
 
 需要 **Python 3.10+**（零第三方依赖）。

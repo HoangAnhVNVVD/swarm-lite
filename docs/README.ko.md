@@ -17,6 +17,17 @@
 - **다국어 검증(`shell=False`):** 인프로세스 Python `compile()`(`__pycache__` 미생성), `json.loads`, `node --check`, `tsc --noEmit`, `cargo check`, 사용자 정의 `--verify-cmd`(Windows `.cmd/.bat`는 `COMSPEC`, 타임아웃 시 `taskkill /F /T`).
 - **엄격한 `finish_reason` 및 추측 방지:** `stop`이 아닌(또는 누락된) 응답은 **디스크에 절대 쓰지 않음**. `BLOCKED:` 출력 시 즉시 중단. `--strict` 모드는 `UNVERIFIED`를 롤백.
 
+## 모델 계층 및 라우팅
+
+| 계층 / 역할 | 기본 모델 | 환경 변수 (Model / Key) | `max_tokens` | 동시성 | Thinking | 실행 조건 |
+|---|---|---|---|---|---|---|
+| **Layer 0 — 라우터 & 가드** | *Python 0토큰* | — | `0` | 프로세스 내 / 파일 락 | — | 항상 먼저 실행: `pick_files()`, `classify_task()`, `route_task()`, Fast-Path 판정, RPM 제한, Scope Lock |
+| **빠른 Worker (`fast`)** | `gpt-4.1-nano` | `SWARM_FAST_MODEL` / `SWARM_FAST_KEY` | `8192` | `6` | 끔 (`SWARM_FAST_DISABLE_THINKING=1`) | Fast-Path에서 `.rs`/`.ts`/`.tsx`가 아닌 단순 단일 파일 첫 시도 (`prior_fails == 0`) |
+| **강력한 Worker (`strong`)** | `gpt-4.1-mini` | `SWARM_WORKER_MODEL` / `SWARM_WORKER_KEY` | `24000` | `6` | 켬 | 다중 파일, `.rs`/`.ts`/`.tsx`, 재시도(`prior_fails >= 1`), 비-`heavy` 시 기본 **Judge** (`max_tokens=4096`) |
+| **Planner (`planner`)** | `gpt-4.1` | `SWARM_PLANNER_MODEL` / `SWARM_PLANNER_KEY` | `32000` | `1` | 켬 | Fast-Path에서는 생략; 대상 파일 불명확, `complexity >= 0.30`, 다중 파일 계약 설계 시 실행 |
+| **Heavy (`heavy`)** | `gpt-4.1` | `SWARM_HEAVY_MODEL` / `SWARM_HEAVY_KEY` | `32000` | `1` | 켬 | `complexity >= 0.65`, 파일 `> 3`개, 또는 `prior_fails >= 2`일 때 Planner 및 Judge가 승격 |
+| **Layer 4 — 검증 & 롤백** | *로컬 0토큰* | `--verify-cmd`, `--strict` | `0` | 로컬 | — | 항상 마지막 실행: `BLOCKED:` / 플레이스홀더 검사, `compile()` / `json.loads` / `node --check` / `tsc` / `cargo`, 실패 시 compare-and-restore 롤백 |
+
 ## 빠른 시작
 
 **Python 3.10+** 필요(외부 패키지 설치 불필요).
