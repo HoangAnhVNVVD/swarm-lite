@@ -11,9 +11,13 @@
 Được xây cho lập trình viên muốn dùng LLM sửa code trên dự án thật (đặc biệt trên **Windows UTF-8** và **API tương thích OpenAI không giảm giá prompt cache**) mà không phải gánh framework nặng, database hay rủi ro ghi đè hỏng file.
 
 <p align="center">
+  <img src="bench100_replay.gif" alt="swarm-lite 100-problem benchmark replay (1 to 100)" width="860" />
+</p>
+
+<p align="center">
   <img src="demo.svg" alt="swarm-lite conceptual workflow demo" width="820" />
   <br />
-  <sub><em>Minh họa quy trình chạy (mô phỏng — Fast-Path, rollback an toàn khi lỗi, tự leo thang tầng model).</em></sub>
+  <sub><em>Trên: replay kết quả thật 100 bài test (90/100 PASS, n=1). Dưới: minh họa quy trình chạy (mô phỏng).</em></sub>
 </p>
 
 ---
@@ -91,9 +95,7 @@ python -m swarm_lite resume --repo "C:\path\to\repo" --strict
 
 ## Kết quả thực nghiệm & giới hạn (nói thẳng)
 
-<p align="center">
-  <img src="bench100_replay.gif" alt="swarm-lite 100-problem benchmark replay (1 to 100)" width="860" />
-</p>
+*(Replay GIF hiển thị ở đầu trang.)*
 
 - **Unit test:** `5/5 PASS` (mock LLM: Fast-Path escalate, BOM/CRLF/cp1252/scope lock, cắt `finish_reason`, `.cmd` qua `COMSPEC`, `compile()` không tạo `__pycache__`).
 - **Benchmark 100 bài khó (1 lần sạch, `n=1`, cấu hình 4 model ở trên, API 0% cache, trần 60 RPM — bộ đề chưa đính kèm repo):** **`90/100 (90.0%)`**, `0` lỗi `429` (`rolled_back: 8`, `finish=length: 2`).

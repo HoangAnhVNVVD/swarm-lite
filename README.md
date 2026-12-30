@@ -11,9 +11,13 @@
 Designed for developers who want reliable LLM-assisted coding on real repositories (especially **Windows UTF-8** and **OpenAI-compatible APIs without prompt-cache discounts**) without heavy frameworks, databases, or blind file overwrites.
 
 <p align="center">
+  <img src="docs/bench100_replay.gif" alt="swarm-lite 100-problem benchmark replay (1 to 100)" width="860" />
+</p>
+
+<p align="center">
   <img src="docs/demo.svg" alt="swarm-lite conceptual workflow demo" width="820" />
   <br />
-  <sub><em>Conceptual workflow animation (simulation only — illustrates Fast-Path, atomic rollback, and tier escalation).</em></sub>
+  <sub><em>Top: real 100-problem benchmark replay (90/100 PASS, n=1). Bottom: conceptual workflow animation (simulation only).</em></sub>
 </p>
 
 ---
@@ -114,11 +118,7 @@ python -m swarm_lite resume --repo /path/to/repo --strict
 
 ## Honest Benchmarks & Limitations
 
-From internal testing (`n=1` single-pass run, Python-focused 100-problem suite using the 4-model setup listed above, **0% prompt cache discount**, `60 RPM` cap; benchmark suite is not bundled in this repo yet):
-
-<p align="center">
-  <img src="docs/bench100_replay.gif" alt="swarm-lite 100-problem benchmark replay (1 to 100)" width="860" />
-</p>
+From internal testing (`n=1` single-pass run, Python-focused 100-problem suite using the 4-model setup listed above, **0% prompt cache discount**, `60 RPM` cap; benchmark suite is not bundled in this repo yet — replay GIF shown at the top):
 
 - **Unit tests:** `5/5 PASS` (mocked LLM covering Fast-Path escalation, BOM/CRLF/cp1252/scope lock, truncated `finish_reason`, Windows `.cmd` via `COMSPEC`, in-proc compile).
 - **100-problem single-pass benchmark:** **`90/100 (90.0%)`**, `0` HTTP `429` errors (`rolled_back: 8`, `finish=length: 2`).
