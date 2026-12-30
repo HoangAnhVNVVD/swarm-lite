@@ -28,7 +28,10 @@ Pensado para desarrolladores que trabajan en repositorios reales (especialmente 
 | **Heavy (`heavy`)** | `gpt-4.1` | `SWARM_HEAVY_MODEL` / `SWARM_HEAVY_KEY` | `32000` | `1` | On | Escalado de Planner y Judge cuando `complexity >= 0.65`, `> 3` archivos o `prior_fails >= 2` |
 | **Capa 4 — Verificación y rollback** | *Local 0 tokens* | `--verify-cmd`, `--strict` | `0` | Local | — | Siempre al final: `BLOCKED:` / placeholders, `compile()` / `json.loads` / `node --check` / `tsc` / `cargo`, rollback compare-and-restore si falla |
 
-> **Nota sobre modelos por defecto:** `gpt-4.1`, `gpt-4.1-mini` y `gpt-4.1-nano` son **valores placeholder** compatibles con OpenAI; **no** son los modelos del benchmark interno `90/100` (ejecutado con una configuración comercial multinivel de razonamiento + modelo rápido). Configura cualquier ID mediante `SWARM_*_MODEL`.
+> **Modelos por defecto vs. benchmark `90/100`:** `gpt-4.1`, `gpt-4.1-mini` y `gpt-4.1-nano` son **valores placeholder** compatibles con OpenAI. El benchmark interno `90/100` se ejecutó con estos 4 modelos:
+> - `planner`: `gemini-4-neon-xhigh` · `heavy`: `claude-opus-5.5-high` · `strong`: `claude-sonnet-5.5-high` · `fast`: `deepseek-v4.1-flash-1214`
+>
+> Configura cualquier ID mediante `SWARM_*_MODEL`.
 
 ## Inicio rápido
 

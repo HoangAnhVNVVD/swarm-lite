@@ -63,7 +63,10 @@ Every task flows through deterministic guards first, then routes to the cheapest
 | **Heavy (`heavy`)** | `gpt-4.1` | `SWARM_HEAVY_MODEL` / `SWARM_HEAVY_KEY` | `32000` | `1` | On | Escalation for Planner & Judge when `complexity >= 0.65`, `> 3` files, or `prior_fails >= 2` |
 | **Layer 4 — Verify & Rollback** | *0-token Local* | `--verify-cmd`, `--strict` | `0` | Local | — | Always runs last: `BLOCKED:` / placeholder check, `compile()` / `json.loads` / `node --check` / `tsc` / `cargo`, compare-and-restore rollback on failure |
 
-> **Note on default models:** `gpt-4.1`, `gpt-4.1-mini`, and `gpt-4.1-nano` are **placeholder defaults** for OpenAI-compatible compatibility. They are **not** the models used for the internal `90/100` benchmark (which used a separate commercial multi-tier reasoning + fast model setup). Override any slot via `SWARM_*_MODEL` in your environment.
+> **Note on default models vs. `90/100` benchmark:** `gpt-4.1`, `gpt-4.1-mini`, and `gpt-4.1-nano` are **placeholder defaults** for OpenAI-compatible compatibility. The internal `90/100` benchmark was run with:
+> - `planner`: `gemini-4-neon-xhigh` · `heavy`: `claude-opus-5.5-high` · `strong`: `claude-sonnet-5.5-high` · `fast`: `deepseek-v4.1-flash-1214`
+>
+> Override any slot via `SWARM_*_MODEL` in your environment.
 >
 > **Routing rule (summary):**
 > - **Fast-Path:** `1–2` explicitly matched files + `complexity < 0.30` + `prior_fails == 0` → skips Planner & Judge (`planner=None`, `judge=None`).

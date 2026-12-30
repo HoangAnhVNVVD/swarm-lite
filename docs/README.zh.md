@@ -40,7 +40,10 @@
 | **Heavy（`heavy`）** | `gpt-4.1` | `SWARM_HEAVY_MODEL` / `SWARM_HEAVY_KEY` | `32000` | `1` | 开启 | 当 `complexity >= 0.65`、文件数 `> 3` 或 `prior_fails >= 2` 时，Planner 与 Judge 自动升级至此层 |
 | **第 4 层 — 验证与回滚** | *本地零 Token* | `--verify-cmd`、`--strict` | `0` | 本地 | — | 始终最后运行：`BLOCKED:` / 占位符检查、`compile()` / `json.loads` / `node --check` / `tsc` / `cargo`，失败时 compare-and-restore 回滚 |
 
-> **默认模型说明：** `gpt-4.1`、`gpt-4.1-mini`、`gpt-4.1-nano` 仅为兼容 OpenAI API 的**占位默认值**，**并非**内部 `90/100` 基准测试实际使用的模型（基准测试使用了一套独立的多层商用推理+高速模型组合）。请通过 `SWARM_*_MODEL` 映射到您自己的模型 ID。
+> **默认模型与 `90/100` 基准配置说明：** `gpt-4.1`、`gpt-4.1-mini`、`gpt-4.1-nano` 仅为兼容 OpenAI API 的**占位默认值**。内部 `90/100` 基准测试实际使用的 4 个模型为：
+> - `planner`: `gemini-4-neon-xhigh` · `heavy`: `claude-opus-5.5-high` · `strong`: `claude-sonnet-5.5-high` · `fast`: `deepseek-v4.1-flash-1214`
+>
+> 请通过 `SWARM_*_MODEL` 映射到您自己的模型 ID。
 >
 > **路由摘要：** 明确匹配 `1–2` 个简单文件且 `complexity < 0.30`、`prior_fails == 0` → 走 Fast-Path（跳过 Planner 与 Judge）；失败自动升级；密钥按 `<ROLE>_KEY` → `SWARM_API_KEY` → `OPENAI_API_KEY` → `<ROLE>_KEY_FILE` 回退；每批最多 `max_workers=3` 线程。
 

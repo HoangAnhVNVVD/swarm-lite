@@ -44,7 +44,10 @@ Mọi task đi qua lớp lọc 0-token trước, sau đó mới định tuyến 
 | **Heavy (`heavy`)** | `gpt-4.1` | `SWARM_HEAVY_MODEL` / `SWARM_HEAVY_KEY` | `32000` | `1` | Bật | Leo thang cho cả Planner & Judge khi `complexity >= 0.65`, `> 3` file, hoặc `prior_fails >= 2` |
 | **Tầng 4 — Verify & Rollback** | *Local 0-token* | `--verify-cmd`, `--strict` | `0` | Local | — | Luôn chạy cuối: check `BLOCKED:`/placeholder, `compile()` / `json.loads` / `node --check` / `tsc` / `cargo`, rollback compare-and-restore khi lỗi |
 
-> **Lưu ý về model mặc định:** `gpt-4.1`, `gpt-4.1-mini`, `gpt-4.1-nano` chỉ là **placeholder mặc định** để tương thích OpenAI-compatible out-of-the-box — **không phải** model dùng để chạy benchmark `90/100` nội bộ (benchmark chạy bằng cấu hình multi-tier thương mại riêng: model suy luận mạnh + model nhanh). Hãy map bất kỳ model ID nào bạn có qua biến `SWARM_*_MODEL`.
+> **Model mặc định vs. cấu hình benchmark `90/100`:** `gpt-4.1`, `gpt-4.1-mini`, `gpt-4.1-nano` chỉ là **placeholder mặc định** để tương thích OpenAI-compatible out-of-the-box. Benchmark `90/100` nội bộ thực tế chạy bằng 4 model sau:
+> - `planner`: `gemini-4-neon-xhigh` · `heavy`: `claude-opus-5.5-high` · `strong`: `claude-sonnet-5.5-high` · `fast`: `deepseek-v4.1-flash-1214`
+>
+> Map bất kỳ model ID nào bạn có qua biến `SWARM_*_MODEL`.
 >
 > **Luật điều phối (tóm tắt):**
 > - **Fast-Path:** khớp rõ `1–2` file + `complexity < 0.30` + `prior_fails == 0` → bỏ qua cả Planner lẫn Judge (`planner=None`, `judge=None`).
