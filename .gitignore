@@ -1,0 +1,40 @@
+# Runtime & secrets
+.env
+.env.*
+!.env.example
+*.key
+*_key.txt
+*.pem
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*
+secrets.*
+*.secret
+.netrc
+.npmrc
+.pypirc
+.swarm/
+.swarm_rpm_window.*
+*.tmp
+.*.tmp
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

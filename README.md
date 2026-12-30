@@ -1,0 +1,97 @@
+# swarm-lite
+
+[English](README.md) · [Tiếng Việt](docs/README.vi.md) · [简体中文](docs/README.zh.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Español](docs/README.es.md)
+
+**A lean, zero-dependency multi-language AI coding orchestrator with safety brakes — built in ~1,090 lines of pure Python stdlib.**
+
+Designed for developers who want reliable LLM-assisted coding on real repositories (especially **Windows UTF-8** and **OpenAI-compatible APIs without prompt-cache discounts**) without heavy frameworks, databases, or blind file overwrites.
+
+---
+
+## Why `swarm-lite`?
+
+Most small agent scripts fail in predictable ways: they overwrite entire files blindly, ignore Windows CRLF/BOM encodings, hit `429` rate limits across parallel workers, silently write truncated outputs, or report `PASS` without checking anything.
+
+`swarm-lite` stays small (5 core modules, **0 pip dependencies**) and focuses on mechanical safety around the models:
+
+- **0-token deterministic router + Fast-Path:** skips the planner LLM when the target 1–2 files are explicitly named and simple; automatically promotes to planner/stronger worker on failure.
+- **Cross-process RPM bucket + per-tier semaphores:** sliding-window rate limiter (`msvcrt` file lock on Windows, in-process fallback on POSIX) that releases locks *before* sleeping.
+- **BOM / CRLF / UTF-8-safe `SEARCH/REPLACE` patcher:** atomic `read + match + write` under a per-file lock; refuses non-UTF-8 files to prevent mojibake; refuses full-file overwrites on existing files.
+- **Compare-and-restore `pre-image` rollback + Scope Lock:** rejects path traversal, symlinks/reparse points, and writes outside `allowed_write` (including `tests/` unless targeted).
+- **Multi-language verifier (`shell=False`):** in-process Python `compile()` (no `__pycache__` clutter), `json.loads`, `node --check`, `tsc --noEmit`, `cargo check`, or custom `--verify-cmd` (resolves Windows `.cmd/.bat` via `COMSPEC` + `taskkill /F /T` on timeout).
+- **Strict finish-reason & anti-guess guards:** any non-`stop` `finish_reason` (or missing `finish_reason`) **never writes to disk**; `BLOCKED:` stops guessing; `--strict` rolls back `UNVERIFIED` stacks.
+
+## Architecture (5 Core Modules)
+
+```text
+User Task
+   │
+   ▼
+router.py     ── 0-token pick_files() + classify_task() + RPM bucket + SSE client
+   │             (Fast-Path skips planner when 1–2 simple files match)
+   ▼
+checkpoint.py ── snapshot & compare-and-restore rollback manifest
+   │
+   ▼
+swarm.py      ── plan → read-only halo skeletons → parallel workers → selective retry
+   │             (writes atomic .swarm/state.json & journal.jsonl)
+   ▼
+patcher.py    ── per-file locked SEARCH/REPLACE (preserves BOM/EOL) + Scope Lock
+   │
+   ▼
+verify.py     ── in-proc py/json check + node/tsc/cargo/--verify-cmd (--strict)
+```
+
+| File | Responsibility |
+|---|---|
+| `swarm_lite/router.py` | 0-token routing, OpenAI-compatible SSE client, cross-process RPM limiter, per-tier semaphores |
+| `swarm_lite/patcher.py` | BOM/EOL-safe `SEARCH/REPLACE`, atomic writes with Windows AV retry, path/scope lock |
+| `swarm_lite/checkpoint.py` | Snapshot for new files & reverse compare-and-restore rollback |
+| `swarm_lite/verify.py` | `BLOCKED:` / placeholder guards, in-proc Python/JSON checks, `shell=False` project verifier |
+| `swarm_lite/swarm.py` | CLI (`run`, `resume`, `status`), read-only halo context, per-file retry, judge review |
+
+## Quick Start
+
+Requires **Python 3.10+** (zero third-party packages).
+
+```bash
+# 1. Configure any OpenAI-compatible endpoint & keys (see .env.example)
+export SWARM_API_URL="https://api.openai.com/v1"
+export OPENAI_API_KEY="your-key"
+
+# PowerShell (Windows):
+$env:SWARM_API_URL = "https://api.openai.com/v1"
+$env:OPENAI_API_KEY = "your-key"
+
+# 2. Run unit tests (mocked LLM — 0 API tokens)
+python -m unittest discover -s tests -v
+
+# 3. Run a task on a target repository
+python -m swarm_lite run \
+  --repo /path/to/repo \
+  --task "Fix discount calculation in calc.py" \
+  --verify-cmd "python -m unittest test_app.py -q" \
+  --strict
+
+# 4. Inspect or resume
+python -m swarm_lite status --repo /path/to/repo
+python -m swarm_lite resume --repo /path/to/repo --strict
+```
+
+## Honest Benchmarks & Limitations
+
+From internal testing (`n=1` runs, Python-focused 100-problem suite with a multi-tier commercial API setup, **0% prompt cache discount**, `60 RPM` cap):
+
+- **Unit tests:** `5/5 PASS` (mocked LLM covering Fast-Path escalation, BOM/CRLF/cp1252/scope lock, truncated `finish_reason`, Windows `.cmd` via `COMSPEC`, in-proc compile).
+- **100-problem single-pass benchmark:** **`90/100 (90.0%)`**, `0` HTTP `429` errors (`rolled_back: 8`, `finish=length: 2`).
+- **Known limits (PRs welcome!):**
+  - `SEARCH/REPLACE` requires exact line matching — minor whitespace drift causes a safe `rolled_back` rather than a partial edit.
+  - Cross-process RPM lock uses `msvcrt` on Windows; POSIX currently falls back to in-process rate limiting.
+  - Read-only halo skeletons currently parse Python AST only (Rust/TS/JS rely on planner contract).
+  - Independent multi-language benchmarks (Rust/TS/JS) are not included yet.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for priority PR ideas.
+
+## License
+
+[MIT](LICENSE)
