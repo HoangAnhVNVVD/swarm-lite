@@ -1,5 +1,9 @@
 # swarm-lite
 
+[![tests](https://github.com/HoangAnhVNVVD/swarm-lite/actions/workflows/test.yml/badge.svg)](https://github.com/HoangAnhVNVVD/swarm-lite/actions/workflows/test.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../LICENSE)
+[![python: 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+
 [English](../README.md) · [Tiếng Việt](README.vi.md) · [简体中文](README.zh.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md)
 
 **Bộ điều phối coding agent đa ngôn ngữ siêu gọn, 0 thư viện ngoài, có "phanh an toàn" — chỉ ~1.090 dòng Python stdlib thuần.**
@@ -82,7 +86,7 @@ python -m swarm_lite resume --repo "C:\path\to\repo" --strict
 ## Kết quả thực nghiệm & giới hạn (nói thẳng)
 
 - **Unit test:** `5/5 PASS` (mock LLM: Fast-Path escalate, BOM/CRLF/cp1252/scope lock, cắt `finish_reason`, `.cmd` qua `COMSPEC`, `compile()` không tạo `__pycache__`).
-- **Benchmark 100 bài khó (1 lần sạch, `n=1`, API 0% cache, trần 60 RPM):** **`90/100 (90.0%)`**, `0` lỗi `429` (`rolled_back: 8`, `finish=length: 2`).
+- **Benchmark 100 bài khó (1 lần sạch, `n=1`, cấu hình 4 model ở trên, API 0% cache, trần 60 RPM — bộ đề chưa đính kèm repo):** **`90/100 (90.0%)`**, `0` lỗi `429` (`rolled_back: 8`, `finish=length: 2`).
 - **Giới hạn hiện tại (rất hoan nghênh PR!):**
   - `SEARCH/REPLACE` cần khớp chính xác từng dòng — lệch khoảng trắng nhỏ sẽ rollback an toàn thay vì ghi đè sai.
   - Lock RPM liên tiến trình mới hỗ trợ Windows (`msvcrt`), POSIX đang dùng fallback in-process.

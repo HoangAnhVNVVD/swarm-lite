@@ -1,5 +1,9 @@
 # swarm-lite
 
+[![tests](https://github.com/HoangAnhVNVVD/swarm-lite/actions/workflows/test.yml/badge.svg)](https://github.com/HoangAnhVNVVD/swarm-lite/actions/workflows/test.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![python: 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+
 [English](README.md) · [Tiếng Việt](docs/README.vi.md) · [简体中文](docs/README.zh.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Español](docs/README.es.md)
 
 **A lean, zero-dependency multi-language AI coding orchestrator with safety brakes — built in ~1,090 lines of pure Python stdlib.**
@@ -76,7 +80,7 @@ Every task flows through deterministic guards first, then routes to the cheapest
 
 ## Quick Start
 
-Requires **Python 3.10+** (zero third-party packages).
+Requires **Python 3.10+** (zero third-party packages; optional editable install via `pip install -e .` exposes the `swarm-lite` CLI).
 
 ```bash
 # 1. Configure any OpenAI-compatible endpoint & keys (see .env.example)
@@ -104,7 +108,7 @@ python -m swarm_lite resume --repo /path/to/repo --strict
 
 ## Honest Benchmarks & Limitations
 
-From internal testing (`n=1` runs, Python-focused 100-problem suite with a multi-tier commercial API setup, **0% prompt cache discount**, `60 RPM` cap):
+From internal testing (`n=1` single-pass run, Python-focused 100-problem suite using the 4-model setup listed above, **0% prompt cache discount**, `60 RPM` cap; benchmark suite is not bundled in this repo yet):
 
 - **Unit tests:** `5/5 PASS` (mocked LLM covering Fast-Path escalation, BOM/CRLF/cp1252/scope lock, truncated `finish_reason`, Windows `.cmd` via `COMSPEC`, in-proc compile).
 - **100-problem single-pass benchmark:** **`90/100 (90.0%)`**, `0` HTTP `429` errors (`rolled_back: 8`, `finish=length: 2`).
