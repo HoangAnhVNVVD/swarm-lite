@@ -109,7 +109,7 @@ Every task flows through deterministic guards first, then routes to the cheapest
 | **Heavy (`heavy`)** | `gpt-4.1` | `SWARM_HEAVY_MODEL` / `SWARM_HEAVY_KEY` | `32000` | `1` | On | Escalation for Planner & Judge when `complexity >= 0.65`, `> 3` files, or `prior_fails >= 2` |
 | **Layer 4 — Verify & Rollback** | *0-token Local* | `--verify-cmd`, `--strict` | `0` | Local | — | Always runs last: `BLOCKED:` / placeholder check, `compile()` / `json.loads` / `node --check` / `tsc` / `cargo`, compare-and-restore rollback on failure |
 
-> **Note on default models vs. `90/100` benchmark:** `gpt-4.1`, `gpt-4.1-mini`, and `gpt-4.1-nano` are **placeholder defaults** for OpenAI-compatible compatibility. The internal `90/100` benchmark was run with:
+> **Note on default models vs. `90/100` benchmark:** `gpt-4.1`, `gpt-4.1-mini`, and `gpt-4.1-nano` are **placeholder defaults** for OpenAI-compatible compatibility. The internal `90/100` benchmark was run through a **custom gateway with non-standard model aliases** (not public OpenAI/Anthropic IDs):
 > - `planner`: `gemini-4-neon-xhigh` · `heavy`: `claude-opus-5.5-high` · `strong`: `claude-sonnet-5.5-high` · `fast`: `deepseek-v4.1-flash-1214`
 >
 > Override any slot via `SWARM_*_MODEL` in your environment.
@@ -124,8 +124,8 @@ Every task flows through deterministic guards first, then routes to the cheapest
 
 From internal testing (`n=1` single-pass run, Python-focused 100-problem suite using the 4-model setup listed above, **0% prompt cache discount**, `60 RPM` cap — see [`benchmarks/`](benchmarks/README.md) for all 100 problem definitions and raw `bench100_swarm_lite.jsonl` results):
 
-- **Unit tests:** `5/5 PASS` (mocked LLM covering Fast-Path escalation, BOM/CRLF/cp1252/scope lock, truncated `finish_reason`, Windows `.cmd` via `COMSPEC`, in-proc compile).
-- **100-problem single-pass benchmark:** **`90/100 (90.0%)`**, `0` HTTP `429` errors (`rolled_back: 8`, `finish=length: 2`).
+- **Unit & security tests:** `12/12 PASS` (mocked LLM covering Fast-Path escalation, BOM/CRLF/cp1252/scope lock, sibling-prefix escape, truncated `finish_reason`, HTTPS/redirect blocking, `RUN_ID` containment, env scrubbing, secret redaction, sensitive file filter, `resume` verify-cmd trust boundary, Windows `.cmd` via `COMSPEC`, in-proc compile).
+- **100-problem single-pass benchmark:** **`90/100 (90.0%)`**, `0` HTTP `429` errors (`rolled_back: 8`, `finish=length: 2`). Reproducible runner: [`benchmarks/run_bench.py`](benchmarks/run_bench.py) (`--dry-run`, `--limit`).
 
 | Category | Score | All 10 Tasks (`❌` = failed) |
 |---|---:|---|
@@ -147,7 +147,8 @@ From internal testing (`n=1` single-pass run, Python-focused 100-problem suite u
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for priority PR ideas.
 
-## Security & License
+## Security, Changelog & License
 
 - **Security & data flow:** [SECURITY.md](SECURITY.md)
+- **Changelog:** [CHANGELOG.md](CHANGELOG.md) *(first public release is `v2.0.0`, carried over from the private local rewrite)*
 - **License:** [MIT](LICENSE)

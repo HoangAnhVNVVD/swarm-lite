@@ -4,6 +4,9 @@ Self-contained Python benchmark suite (**10 categories × 10 problems = 100 task
 
 - `problems/C01..C10_*.json`: 100 task definitions (mixed English & Vietnamese prompts) with automated assertions.
 - `results/bench100_swarm_lite.jsonl`: exact raw outcomes (`90 PASS`, `8 rolled_back`, `2 finish=length`, `0` HTTP `429`) rendered in [`../docs/bench100_replay.gif`](../docs/bench100_replay.gif).
+- `run_bench.py`: stdlib-only runner to execute any subset locally (`python benchmarks/run_bench.py --dry-run` or `--limit 5`).
+
+> **Note on reported `90/100` model IDs:** The original run used custom gateway aliases (`gemini-4-neon-xhigh`, `claude-opus-5.5-high`, `claude-sonnet-5.5-high`, `deepseek-v4.1-flash-1214`), not standard public OpenAI/Anthropic IDs. Token usage was not logged in `bench100_swarm_lite.jsonl`; `run_bench.py` now records `total_tokens` and `ms` per task.
 
 ## Category Breakdown (`90/100`)
 
