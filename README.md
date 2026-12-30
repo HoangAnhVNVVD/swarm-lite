@@ -1,6 +1,6 @@
 # swarm-lite
 
-[![tests](https://github.com/HoangAnhVNVVD/swarm-lite/actions/workflows/test.yml/badge.svg)](https://github.com/HoangAnhVNVVD/swarm-lite/actions/workflows/test.yml)
+[![tests](https://github.com/HoangAnhVNVVD/swarm-lite/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/HoangAnhVNVVD/swarm-lite/actions/workflows/test.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![python: 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 
@@ -9,6 +9,12 @@
 **A lean, zero-dependency multi-language AI coding orchestrator with safety brakes — built in ~1,090 lines of pure Python stdlib.**
 
 Designed for developers who want reliable LLM-assisted coding on real repositories (especially **Windows UTF-8** and **OpenAI-compatible APIs without prompt-cache discounts**) without heavy frameworks, databases, or blind file overwrites.
+
+<p align="center">
+  <img src="docs/demo.svg" alt="swarm-lite conceptual workflow demo" width="820" />
+  <br />
+  <sub><em>Conceptual workflow animation (simulation only — illustrates Fast-Path, atomic rollback, and tier escalation).</em></sub>
+</p>
 
 ---
 

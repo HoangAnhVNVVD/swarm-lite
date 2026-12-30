@@ -1,6 +1,6 @@
 # swarm-lite
 
-[![tests](https://github.com/HoangAnhVNVVD/swarm-lite/actions/workflows/test.yml/badge.svg)](https://github.com/HoangAnhVNVVD/swarm-lite/actions/workflows/test.yml)
+[![tests](https://github.com/HoangAnhVNVVD/swarm-lite/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/HoangAnhVNVVD/swarm-lite/actions/workflows/test.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../LICENSE)
 [![python: 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 
@@ -9,6 +9,12 @@
 **Bộ điều phối coding agent đa ngôn ngữ siêu gọn, 0 thư viện ngoài, có "phanh an toàn" — chỉ ~1.090 dòng Python stdlib thuần.**
 
 Được xây cho lập trình viên muốn dùng LLM sửa code trên dự án thật (đặc biệt trên **Windows UTF-8** và **API tương thích OpenAI không giảm giá prompt cache**) mà không phải gánh framework nặng, database hay rủi ro ghi đè hỏng file.
+
+<p align="center">
+  <img src="demo.svg" alt="swarm-lite conceptual workflow demo" width="820" />
+  <br />
+  <sub><em>Minh họa quy trình chạy (mô phỏng — Fast-Path, rollback an toàn khi lỗi, tự leo thang tầng model).</em></sub>
+</p>
 
 ---
 
